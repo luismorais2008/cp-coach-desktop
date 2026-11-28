@@ -1,0 +1,58 @@
+#pragma once
+
+#include "monitor/blocker.hpp"
+#include "monitor/data_file.hpp"
+#include "monitor/sync.hpp"
+
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+
+namespace cpcoach {
+
+// The local HTTP server the page talks to: the page itself, its data file,
+// and the /blocker/* and /sync/* requests. Only requests addressed to
+// localhost or 127.0.0.1 are answered, and every change needs "X-CP-Tools: 1".
+class HttpApi {
+public:
+    // `sync` may be null. The page files are read from `root` on every request.
+    HttpApi(std::filesystem::path root, DataFile& data, Blocker& blocker, Sync* sync);
+    ~HttpApi();
+    HttpApi(const HttpApi&) = delete;
+    HttpApi& operator=(const HttpApi&) = delete;
+
+    // Binds 127.0.0.1:`port` (0: any free port) and returns the port in use.
+    // Throws std::runtime_error when the port is taken.
+    int bind(int port);
+    void serve();  // returns after stop()
+    void stop();
+
+    // One request, without a socket. Public for the tests.
+    struct Request {
+        std::string method, path, query, host, body;
+        bool marked = false;  // carries "X-CP-Tools: 1"
+    };
+    struct Response {
+        int status = 200;
+        std::string body;
+        std::string content_type = "application/json";
+    };
+    Response handle(const Request& request);
+
+private:
+    Response get(const Request& request);
+    Response put(const Request& request);
+    Response post(const Request& request);
+    std::string page(bool desktop) const;
+
+    struct Server;
+    std::filesystem::path root_;
+    DataFile& data_;
+    Blocker& blocker_;
+    Sync* sync_;
+    std::set<std::optional<std::string>> served_;  // revisions of the data file the page has read; guarded by data_.mutex()
+    std::unique_ptr<Server> server_;
+};
+
+}  // namespace cpcoach

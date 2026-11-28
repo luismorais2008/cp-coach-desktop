@@ -6,9 +6,10 @@ add_executable(cpcoach-tests
     test_domains.cpp
     test_helper.cpp
     test_merge.cpp
+    test_monitor.cpp
     test_url.cpp
 )
-target_link_libraries(cpcoach-tests PRIVATE cpcoach-helper GTest::gtest_main)
+target_link_libraries(cpcoach-tests PRIVATE cpcoach-monitor GTest::gtest_main)
 target_compile_definitions(cpcoach-tests PRIVATE CPCOACH_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 gtest_discover_tests(cpcoach-tests)
 

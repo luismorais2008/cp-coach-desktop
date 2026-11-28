@@ -216,7 +216,7 @@ std::optional<Json> Blocker::session_control(std::string_view verb, const Json* 
             monitor_errors_ = {std::string(message.empty() ? "Não foi possível ler o diário de emergência." : message)};
             return std::nullopt;
         }
-        return verb == "journal" ? Json::parse(reply.out) : Json(true);
+        return std::optional<Json>(verb == "journal" ? Json::parse(reply.out) : Json(true));
     } catch (const std::exception& error) {
         monitor_errors_ = {std::string(error.what())};
         return std::nullopt;
