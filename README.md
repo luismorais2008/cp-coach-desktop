@@ -53,8 +53,11 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 
 - **Novo treino:** generates 3 problems of different difficulty (below, at and above your
   rating). With your handle set, problems you already solved are excluded.
-- Solve one at a time with a time limit (40 min by default), or start a **virtual contest**
-  with all 3.
+- Solve one at a time with a time limit, or start a **virtual contest** with all 3.
+- **Time limit:** with "automático" ticked (the default) each difficulty has its own limit,
+  starting at 35, 45 and 60 minutes. Once a difficulty has 8 results solved one at a time, its
+  limit moves towards the time in which you solved 75% of them plus 25%, at most 5 minutes
+  per result, between 20 and 90 minutes. Untick it to use one fixed limit for all three.
 - Mark the result yourself (**Resolvi**, **Desisto**, **+1 WA**) or let it check your
   submissions on Codeforces.
 - **Filters:** contest type, contests from a given date or contest number, and Codeforces tags.
