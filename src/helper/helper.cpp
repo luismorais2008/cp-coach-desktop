@@ -172,16 +172,27 @@ void watch_firewall(const System& system, const Invocation& invocation, std::ost
 
 // ---- /etc/hosts ----
 
-void rewrite_hosts(const System& system, bool block, std::string_view extra) {
+// /etc/hosts as it is now. Read before anything is changed, so that a file
+// that cannot be rewritten stops the verb while the system is still untouched.
+struct HostsFile {
+    std::string contents;
+    Ownership owner;
+};
+
+HostsFile open_hosts(const System& system) {
     const auto path = system.hosts();
     struct stat info {};
     if (::lstat(path.c_str(), &info) != 0 || !S_ISREG(info.st_mode)) throw UserError(path.string() + " não é um ficheiro regular");
-    std::string body = without_block(read_hosts(system));
+    return {read_hosts(system), {info.st_mode & 07777u, info.st_uid, info.st_gid}};
+}
+
+void rewrite_hosts(const System& system, const HostsFile& original, bool block, std::string_view extra) {
+    std::string body = without_block(original.contents);
     if (block) {
         body.erase(body.find_last_not_of('\n') + 1);
         body.append("\n").append(hosts_block()).append(extra);
     }
-    atomic_write(path, body, {info.st_mode & 07777u, info.st_uid, info.st_gid});
+    atomic_write(system.hosts(), body, original.owner);
 }
 
 }  // namespace
@@ -247,13 +258,14 @@ void run(const System& system, const Invocation& invocation, std::ostream& out) 
         return answer(strict_status(system, uid));
     }
 
+    const HostsFile hosts = open_hosts(system);
     if (!strict) remove_firewall(system);
     const std::string noai = verb == "apply" ? noai_block(system) : std::string();
     if (applying)
         apply_policies(system, strict ? std::optional(allowed) : std::nullopt);
     else
         restore_policies(system);
-    rewrite_hosts(system, applying, noai);
+    rewrite_hosts(system, hosts, applying, noai);
     if (!strict) return answer(Json{{"active", verb == "apply"}});
     load_firewall(system, uid, allowed, {}, {});  // block first, then open the hosts as they resolve
     refresh_firewall(system, uid, allowed);
