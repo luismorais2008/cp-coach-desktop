@@ -198,7 +198,7 @@ async function newSet() {
   const { file } = await readData();
   if (!file) throw new Error('Ainda não há dados na base de dados. Liga primeiro a sincronização no computador.');
   const state = parseKey(file, STATE_KEY, {}), profile = parseKey(file, 'cptools.profile', {});
-  const rating = typeof state.rating === 'number' ? state.rating : 1200, handle = (state.handle || profile.handle || '').trim();
+  const rating = typeof state.rating === 'number' ? state.rating : 1200, handle = (profile.handle || state.handle || '').trim(); // the shared handle wins, as in the trainer
   const filters = filtersOf(state);
   if (filtersActive(filters) && !contests) {
     try { contests = new Map((await api('contest.list?gym=false')).map(c => [c.id, { start: c.startTimeSeconds ? c.startTimeSeconds * 1000 : null, type: classifyContest(c.name) }])); }
@@ -224,7 +224,7 @@ async function newSet() {
 // ---------- screen ----------
 function show(q) {
   if (q) { queue = q; localStorage.setItem('queue', JSON.stringify(q)); }
-  const items = (queue.items || []).filter(x => x && x.contestId && x.index).sort((a, b) => a.ts - b.ts || a.diff - b.diff), ids = [];
+  const items = (queue.items || []).filter(x => x && x.contestId && x.index).map(x => Object.assign({}, x, { diff: [0, 1, 2].includes(x.diff) ? x.diff : 1 })).sort((a, b) => a.ts - b.ts || a.diff - b.diff), ids = [];
   $('sets').innerHTML = items.length ? '' : '<div class="card mut">A fila está vazia. Carrega em "Mais 3 problemas" para gerar um fácil, um médio e um difícil e lê-los antes.</div>';
   let card = null, last = null;
   for (const p of items) {
