@@ -4,6 +4,7 @@
 #include "core/url.hpp"
 
 #include <algorithm>
+#include <utility>
 #include <array>
 #include <ctime>
 #include <random>
@@ -222,9 +223,14 @@ Json merge_sessions(const Json& local, const Json& cloud, std::string_view machi
 }
 
 std::string validate_database_url(std::string_view text) {
-    static constexpr std::string_view blanks = " \t\r\n\v\f";
-    const auto first = text.find_first_not_of(blanks);
-    text = first == std::string_view::npos ? std::string_view() : text.substr(first, text.find_last_not_of(blanks) - first + 1);
+    // Pasted text often carries no-break spaces (U+00A0) around it, besides ordinary blanks.
+    static constexpr std::string_view blanks = " \t\r\n\v\f", no_break = "\xc2\xa0";
+    for (bool trimmed = true; std::exchange(trimmed, false);) {
+        if (!text.empty() && blanks.find(text.front()) != std::string_view::npos) text.remove_prefix(1), trimmed = true;
+        if (!text.empty() && blanks.find(text.back()) != std::string_view::npos) text.remove_suffix(1), trimmed = true;
+        if (text.starts_with(no_break)) text.remove_prefix(no_break.size()), trimmed = true;
+        if (text.ends_with(no_break)) text.remove_suffix(no_break.size()), trimmed = true;
+    }
     const auto url = parse_url(text);
     const bool remote = url && url->scheme == "https" &&
                         (url->host.ends_with(".firebaseio.com") || url->host.ends_with(".firebasedatabase.app"));

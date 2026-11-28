@@ -195,7 +195,8 @@ def cases():
     for url in ['https://p-default-rtdb.firebaseio.com', ' https://p.europe-west1.firebasedatabase.app/ ', 'http://p.firebaseio.com',
                 'https://firebaseio.com', 'https://evil.com/x.firebaseio.com', 'http://127.0.0.1:9000', 'http://localhost:9000/',
                 'https://localhost', 'https://u@p.firebaseio.com', 'https://p.firebaseio.com/path', 'https://p.firebaseio.com?x=1',
-                'https://P.FirebaseIO.com:443', '', 'p.firebaseio.com', 'https://p.firebaseio.com/#frag', 'https://:pw@p.firebaseio.com']:
+                'https://P.FirebaseIO.com:443', '', 'p.firebaseio.com', 'https://p.firebaseio.com/#frag', 'https://:pw@p.firebaseio.com',
+                '\u00a0https://p.firebaseio.com\u00a0 ', 'https://p.firebaseio.com/\u00a0x']:
         yield 'validate_database_url', [url]
 
 

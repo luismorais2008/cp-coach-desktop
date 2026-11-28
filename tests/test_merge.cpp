@@ -144,6 +144,7 @@ TEST(DatabaseUrl, AcceptsFirebaseAndLocalEmulator) {
     EXPECT_EQ(validate_database_url(" https://p-default-rtdb.firebaseio.com/ "), "https://p-default-rtdb.firebaseio.com");
     EXPECT_EQ(validate_database_url("https://p.europe-west1.firebasedatabase.app"), "https://p.europe-west1.firebasedatabase.app");
     EXPECT_EQ(validate_database_url("http://127.0.0.1:9000"), "http://127.0.0.1:9000");
+    EXPECT_EQ(validate_database_url("\u00a0 https://p.firebaseio.com/\u00a0\n"), "https://p.firebaseio.com");
 }
 
 TEST(DatabaseUrl, RejectsEverythingElse) {
