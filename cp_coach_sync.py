@@ -406,6 +406,7 @@ class Sync:
                 if not self.write_local(merged, local):
                     return
                 local = merged
+                self.agreed(cloud_text)  # if the upload below fails, the next merge starts from what was already merged in
                 self.note = 'Alterações dos dois computadores juntas' + ('; em %d campo(s) ficou o valor deste computador.' % conflicts if conflicts else '.')
         if local is None:
             return

@@ -231,6 +231,27 @@ class SyncTests(unittest.TestCase):
         self.b.tick()
         self.assertEqual(sorted(card['id'] for card in data_of(self.cloud()['text'])['cards']), [1, 2, 3])
 
+    def test_rejected_merge_upload_does_not_override_newer_cloud_value(self):
+        self.a.data_path.write_text(data_file('r1', goal={'rating': 1600}, cards=[{'id': 1}]))
+        self.a.tick()
+        self.b.tick()
+        self.a.data_path.write_text(data_file('a2', goal={'rating': 1700}, cards=[{'id': 1}]))
+        self.a.tick()
+        self.b.data_path.write_text(data_file('b2', goal={'rating': 1600}, cards=[{'id': 1}, {'id': 3}]))
+        real_put = sync.Firebase.put
+
+        def racing_put(firebase, name, value, etag):
+            if name == 'data' and firebase is self.b.firebase and self.cloud()['rev'] == 'a2':
+                self.a.data_path.write_text(data_file('a3', goal={'rating': 1800}, cards=[{'id': 1}]))
+                self.a.tick()
+            return real_put(firebase, name, value, etag)
+        with patch.object(sync.Firebase, 'put', racing_put):
+            self.b.tick()  # merges 1700 in, then loses the upload race to a3
+        self.b.tick()
+        merged = data_of(self.cloud()['text'])
+        self.assertEqual(merged['goal'], {'rating': 1800})
+        self.assertEqual([card['id'] for card in merged['cards']], [1, 3])
+
     def test_local_change_during_download_is_not_overwritten(self):
         self.a.data_path.write_text(data_file('r1', cards=[{'id': 1}]))
         self.a.tick()
