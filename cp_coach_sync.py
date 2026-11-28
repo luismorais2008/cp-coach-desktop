@@ -298,9 +298,7 @@ class Sync:
             raise ValueError(str(error))
         with self.tick_lock:
             same = all(self.config.get(key) == config[key] for key in ('database_url', 'uid'))
-            if same and self.config.get('data_rev'):
-                config['data_rev'] = self.config['data_rev']  # same account as before: deletions made meanwhile still merge as deletions
-            else:
+            if not same:  # same account as before keeps the merge base, so deletions made meanwhile still merge as deletions
                 self.base_path.unlink(missing_ok=True)
             self.config, self.firebase = config, firebase
             self.save_config()
@@ -310,7 +308,7 @@ class Sync:
     def disconnect(self):
         with self.tick_lock:
             # forget the login, keep which account and which version were last in sync
-            self.config = {key: self.config[key] for key in ('database_url', 'uid', 'data_rev', 'machine') if self.config.get(key)}
+            self.config = {key: self.config[key] for key in ('database_url', 'uid', 'machine') if self.config.get(key)}
             self.firebase = None
             self.save_config()
             self.error = self.note = ''
@@ -380,19 +378,17 @@ class Sync:
             return True
 
     def agreed(self, text):
-        self.config['data_rev'] = file_rev(text)
-        write_private(self.base_path, text)
+        write_private(self.base_path, text)  # one atomic write: the base file alone says which version was last in sync
 
     def base(self):
         try:
-            text = self.base_path.read_text()
-            return text if file_rev(text) == self.config.get('data_rev') else None
+            return self.base_path.read_text()
         except OSError:
             return None
 
     def sync_data(self):
         local = self.read_local()
-        local_rev, synced = file_rev(local), self.config.get('data_rev')
+        local_rev, synced = file_rev(local), file_rev(self.base())
         if local is not None and local_rev is None:
             raise SyncError('cp-tools-data.json não é um ficheiro de dados válido; não foi enviado.')
         cloud_rev = self.firebase.get('data/rev')
