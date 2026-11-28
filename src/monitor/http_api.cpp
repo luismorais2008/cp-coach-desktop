@@ -59,6 +59,11 @@ HttpApi::HttpApi(std::filesystem::path root, DataFile& data, Blocker& blocker, S
     // root helper or on the database: never let those use up every worker.
     server_->http.new_task_queue = [] { return new httplib::ThreadPool(32); };
     server_->http.set_keep_alive_timeout(2);
+    // Not SO_REUSEPORT, the library's default: a port in use by another program must be refused.
+    server_->http.set_socket_options([](int socket) {
+        const int yes = 1;
+        ::setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
+    });
 }
 
 HttpApi::~HttpApi() { stop(); }

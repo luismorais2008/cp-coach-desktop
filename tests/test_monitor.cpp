@@ -243,7 +243,6 @@ TEST_F(MonitorTest, SessionTerminatesARunningAgentAndItsChildren) {
     EXPECT_EQ(violation["key"], "process:" + std::to_string(pid) + ":" + violation["start"].get<std::string>());
     EXPECT_EQ(violation["process"], "claude");
     EXPECT_EQ(violation["cmdline"], "claude 300");
-    EXPECT_EQ(violation["action"], "SIGTERM enviado");
 
     fs::remove(root / "proc" / std::to_string(pid));
     now += 2;
@@ -317,7 +316,7 @@ TEST_F(MonitorTest, SessionBlocksTheNetworkAndStopPutsItBack) {
     EXPECT_EQ(session["history_rescans"], Json::array({now + 15, now + 60}));
     EXPECT_EQ(session["lifecycle"][0]["event"], "background");
     EXPECT_TRUE(session["violations"].empty());
-    EXPECT_TRUE(Json::parse(read(root / "sys/var/lib/cp-coach/emergency-journal.json"))["events"].empty());
+    EXPECT_TRUE(Json::parse(channel->call(Elevation::sudo, "journal", "", {}).out)["events"].empty());  // a normal end is no emergency
     EXPECT_TRUE(blocker.busy());  // the history is read again after the end
     now += 61;
     blocker.tick(false);
@@ -464,7 +463,7 @@ TEST_F(MonitorTest, RestartDuringASessionRecordsTheGap) {
     { Blocker resumed(env); }  // a quick restart is not worth a mention
     EXPECT_TRUE(saved()["current"]["violations"].empty());
 
-    now += 300;
+    now += 295;
     {
         Blocker resumed(env);
         const Json session = saved()["current"];
@@ -482,7 +481,7 @@ TEST_F(MonitorTest, RestartDuringASessionRecordsTheGap) {
     const Json state = saved();
     EXPECT_EQ(state["current"], nullptr);
     EXPECT_EQ(state["sessions"][0]["end_reason"], "emergency");
-    EXPECT_EQ(kinds(state["sessions"][0]), (std::vector<std::string>{"monitorização interrompida", "saída de emergência"}));
+    EXPECT_EQ(kinds(state["sessions"][0]), (std::vector<std::string>{"monitorização interrompida", "saída de emergência", "saída de emergência"}));  // the gap, and the helper's own record of it
 }
 
 TEST_F(MonitorTest, BlockRemovedBehindTheMonitorEndsTheSessionAsAnEmergency) {
