@@ -9,6 +9,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileDialog>
+#include <QGuiApplication>
 #include <QFileInfo>
 #include <QIcon>
 #include <QMainWindow>
@@ -138,13 +139,19 @@ private:
 
 }  // namespace
 
+bool is_display_probe(int argc, char** argv) { return argc == 2 && std::string_view(argv[1]) == kProbeArgument; }
+
+int probe_display(int argc, char** argv) {
+    const QGuiApplication application(argc, argv);
+    return 0;
+}
+
 int run_window(int argc, char** argv, const MonitorClient& monitor, WindowInstance* instance, const std::filesystem::path& root) {
-    // Qt ends the process when it finds no display; check first so that the caller can fall back.
-    if (qEnvironmentVariableIsEmpty("DISPLAY") && qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY") && qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM"))
-        throw WindowUnavailable("sem ambiente gráfico");
+    // Qt ends the process when it cannot reach a display, so a copy of this program tries first
+    // and the caller can fall back to a browser.
+    if (run_process({"/proc/self/exe", kProbeArgument}).exit_code != 0) throw WindowUnavailable("sem ambiente gráfico");
 
     QCoreApplication::setApplicationName("cp-coach");  // also the window class the desktop entry names
-    QGuiApplication::setApplicationDisplayName("CP Coach");
     QGuiApplication::setDesktopFileName("cp-coach");
     QApplication application(argc, argv);
     QApplication::setWindowIcon(QIcon(QString::fromStdString((root / "cp-coach.png").string())));

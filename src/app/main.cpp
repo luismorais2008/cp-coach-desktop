@@ -110,6 +110,7 @@ int run(int argc, char** argv) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    if (is_display_probe(argc, argv)) return probe_display(argc, argv);
     std::signal(SIGPIPE, SIG_IGN);
     try {
         return run(argc, argv);
