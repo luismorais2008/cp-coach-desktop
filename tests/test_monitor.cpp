@@ -503,18 +503,14 @@ TEST_F(MonitorTest, BlockRemovedBehindTheMonitorEndsTheSessionAsAnEmergency) {
     EXPECT_EQ(saved()["sessions"][0]["violations"].size(), 1u);
 }
 
-TEST_F(MonitorTest, FailedHistoryScanKeepsTheSessionUntilItCanEnd) {
+TEST_F(MonitorTest, UnreadableProfileFolderDoesNotKeepASessionFromEnding) {
     Blocker blocker(env);
     blocker.start("practice-no-ai", 60, "web");
     fs::create_directories(env.home / ".mozilla/firefox");
     fs::permissions(env.home / ".mozilla/firefox", fs::perms::none);
-    if (::geteuid() != 0) {
-        EXPECT_ANY_THROW(blocker.stop(""));
-        EXPECT_NE(saved()["current"], nullptr);
-        EXPECT_TRUE(blocked());
-    }
-    fs::permissions(env.home / ".mozilla/firefox", fs::perms::owner_all);
     blocker.stop("");
+    fs::permissions(env.home / ".mozilla/firefox", fs::perms::owner_all);
+    EXPECT_EQ(saved()["current"], nullptr);
     EXPECT_EQ(saved()["sessions"].size(), 1u);
     EXPECT_FALSE(blocked());
 }

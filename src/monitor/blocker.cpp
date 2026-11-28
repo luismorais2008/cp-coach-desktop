@@ -311,7 +311,11 @@ void Blocker::scan_history(Json& session, double end) {
     if (text_of(session, "mode") == kFreeMode) return;
     // Profiles seen earlier in the session stay on the list even if they are no longer found.
     std::set<HistorySource> sources;
-    for (HistorySource& source : history_sources(environment_.home, environment_.processes)) sources.insert(std::move(source));
+    try {
+        for (HistorySource& source : history_sources(environment_.home, environment_.processes)) sources.insert(std::move(source));
+    } catch (const std::exception& error) {  // an unreadable profile folder must not keep a session from ending
+        monitor_errors_.push_back(std::string("histórico: ") + error.what());
+    }
     if (const Json* earlier = find_value(session, "history_sources"); earlier && earlier->is_array())
         for (const Json& item : *earlier)
             if (item.is_array() && item.size() == 2 && item[0].is_string() && item[1].is_string()) sources.insert(HistorySource{item[0].get<std::string>(), item[1].get<std::string>()});
