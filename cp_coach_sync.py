@@ -297,17 +297,22 @@ class Sync:
         except SyncError as error:
             raise ValueError(str(error))
         with self.tick_lock:
+            same = all(self.config.get(key) == config[key] for key in ('database_url', 'uid'))
+            if same and self.config.get('data_rev'):
+                config['data_rev'] = self.config['data_rev']  # same account as before: deletions made meanwhile still merge as deletions
+            else:
+                self.base_path.unlink(missing_ok=True)
             self.config, self.firebase = config, firebase
-            self.base_path.unlink(missing_ok=True)
             self.save_config()
             self.error = self.note = ''
         self.tick()
 
     def disconnect(self):
         with self.tick_lock:
-            self.config, self.firebase = {}, None
-            self.config_path.unlink(missing_ok=True)
-            self.base_path.unlink(missing_ok=True)
+            # forget the login, keep which account and which version were last in sync
+            self.config = {key: self.config[key] for key in ('database_url', 'uid', 'data_rev', 'machine') if self.config.get(key)}
+            self.firebase = None
+            self.save_config()
             self.error = self.note = ''
 
     def trigger(self):

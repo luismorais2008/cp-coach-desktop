@@ -330,8 +330,21 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(again.error, '')
         self.assertEqual(self.cloud()['rev'], 'r1')
         again.disconnect()
-        self.assertFalse(again.config_path.exists())
+        stored = again.config_path.read_text()
+        self.assertFalse(any(secret in stored for secret in ('refresh', 'api_key', 'me@example.com')))
+        self.assertFalse(again.status()['configured'])
         self.assertTrue(again.data_path.exists())
+
+    def test_reconnecting_same_account_keeps_deletions_made_meanwhile(self):
+        self.a.data_path.write_text(data_file('r1', journal=[{'ts': 1}, {'ts': 2}]))
+        self.a.tick()
+        self.b.tick()
+        self.b.disconnect()
+        self.a.data_path.write_text(data_file('a2', journal=[{'ts': 2}]))
+        self.a.tick()
+        self.b.data_path.write_text(data_file('b2', journal=[{'ts': 1}, {'ts': 2}, {'ts': 3}]))
+        self.b.connect(self.base, 'key', 'me@example.com', 'right')
+        self.assertEqual(data_of(self.cloud()['text'])['journal'], [{'ts': 3}, {'ts': 2}])
 
     def test_expired_login_is_reported(self):
         self.a.config['refresh_token'] = 'revoked'

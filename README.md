@@ -203,8 +203,8 @@ How it behaves:
 - **Strict sessions.** During a restricted session with **Só sites permitidos**, sync is paused,
   because the firewall cuts the database. It catches up when the session ends.
 - **Credentials.** The password is not stored. `~/.config/cp-coach/sync.json` (mode 600) holds the
-  database URL, the Web API key and a refresh token; **Desligar** deletes it and leaves both the
-  local files and the database untouched.
+  database URL, the Web API key and a refresh token. **Desligar** removes the key, the email and
+  the token from it, and leaves both the local files and the database untouched.
 
 Sync only runs under `cp-coach.py`, not under `cp-tools-server.py` alone. Don't combine it with
 Syncthing on the same folder.
