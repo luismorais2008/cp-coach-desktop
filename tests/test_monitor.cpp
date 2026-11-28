@@ -736,12 +736,15 @@ TEST(Proxy, FollowsTheEnvironment) {
     ASSERT_TRUE(proxy);
     EXPECT_EQ(proxy->host, "proxy.example");
     EXPECT_EQ(proxy->port, 3128);
-    EXPECT_EQ(proxy->user, "me");
-    EXPECT_EQ(proxy->password, "p%40ss");
+    EXPECT_TRUE(proxy->authenticated);
     EXPECT_FALSE(proxy_for("http", "localhost:9000"));
     ::setenv("https_proxy", "other.example", 1);  // lower case wins, and the scheme and port are optional
     EXPECT_EQ(proxy_for("https", "x.firebaseio.com")->host, "other.example");
-    EXPECT_EQ(proxy_for("https", "x.firebaseio.com")->port, 80);
+    EXPECT_EQ(proxy_for("https", "x.firebaseio.com")->port, 443);
+    EXPECT_FALSE(proxy_for("https", "x.firebaseio.com")->authenticated);
+    ::setenv("https_proxy", "", 1);  // an empty lower-case setting switches the upper-case one off
+    EXPECT_FALSE(proxy_for("https", "x.firebaseio.com"));
+    ::setenv("https_proxy", "other.example", 1);
     ::setenv("no_proxy", "localhost, .firebaseio.com", 1);
     EXPECT_FALSE(proxy_for("https", "x.firebaseio.com"));
     EXPECT_TRUE(proxy_for("https", "notfirebaseio.com"));

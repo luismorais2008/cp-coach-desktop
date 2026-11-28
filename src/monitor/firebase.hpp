@@ -36,9 +36,8 @@ std::string url_quote(std::string_view text);
 
 struct Proxy {
     std::string host;
-    int port = 80;
-    std::string user;
-    std::string password;
+    int port = 0;
+    bool authenticated = false;  // the setting carries a user and password
 };
 
 // The proxy the environment asks for (https_proxy / http_proxy, unless no_proxy

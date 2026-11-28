@@ -67,8 +67,9 @@ std::string url_quote(std::string_view text) {
 }
 
 std::optional<Proxy> proxy_for(std::string_view scheme, std::string_view authority) {
+    // As urllib: the lower-case variable wins, and an empty one means "no proxy" even if the upper-case one is set.
     const auto setting = [](std::string name) -> std::string {
-        if (const char* value = std::getenv(name.c_str()); value && *value) return value;
+        if (const char* value = std::getenv(name.c_str())) return value;
         std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
         const char* value = std::getenv(name.c_str());
         return value ? value : "";
@@ -87,14 +88,12 @@ std::optional<Proxy> proxy_for(std::string_view scheme, std::string_view authori
     value = value.substr(0, value.find('/'));
     Proxy proxy;
     if (const auto at = value.rfind('@'); at != std::string::npos) {
-        const std::string credentials = value.substr(0, at);
-        proxy.user = credentials.substr(0, credentials.find(':'));
-        if (const auto colon = credentials.find(':'); colon != std::string::npos) proxy.password = credentials.substr(colon + 1);
+        proxy.authenticated = true;
         value.erase(0, at + 1);
     }
     const auto colon = value.rfind(':');
     proxy.host = value.substr(0, colon);
-    proxy.port = 80;
+    proxy.port = scheme == "https" ? 443 : 80;  // urllib's default: the port of the request's scheme
     if (colon != std::string::npos) {
         const std::string_view port = std::string_view(value).substr(colon + 1);
         if (std::from_chars(port.data(), port.data() + port.size(), proxy.port).ptr != port.data() + port.size()) return std::nullopt;
@@ -108,8 +107,9 @@ HttpReply http_request(std::string_view method, const std::string& url, const st
     if (path_start == std::string::npos) throw SyncError("Sem ligação à base de dados (endereço inválido).");
     httplib::Client client(url.substr(0, path_start));
     if (const auto proxy = proxy_for(url.substr(0, scheme_end), url.substr(scheme_end + 3, path_start - scheme_end - 3))) {
+        // cpp-httplib would repeat the proxy's credentials inside the tunnel, to the database server.
+        if (proxy->authenticated) throw SyncError("Sem ligação à base de dados (proxy com utilizador e palavra-passe não é suportado).");
         client.set_proxy(proxy->host.c_str(), proxy->port);
-        if (!proxy->user.empty()) client.set_proxy_basic_auth(proxy->user.c_str(), proxy->password.c_str());
     }
     client.set_connection_timeout(10);
     client.set_read_timeout(10);
