@@ -55,7 +55,7 @@ std::string saved_content(const Json& saved) {
 Json snapshot(const fs::path& path) {
     const auto contents = read_file(path);
     if (!contents) return nullptr;
-    if (!parse_json(*contents)) throw std::runtime_error(path.string() + ": JSON inválido");
+    if (const auto text = json_utf8(*contents); !text || !parse_json(*text)) throw std::runtime_error(path.string() + ": JSON inválido");
     struct stat info {};
     if (::stat(path.c_str(), &info) != 0) throw std::runtime_error("stat " + path.string());
     return Json{{"content", base64_encode(*contents)}, {"mode", info.st_mode & 07777}, {"uid", info.st_uid}, {"gid", info.st_gid}};
@@ -84,7 +84,7 @@ void apply_policies(const System& system, const std::optional<std::vector<std::s
             save_state(system, state);
         }
         const Json& saved = state[key];
-        Json original = saved.is_null() ? Json::object() : Json::parse(saved_content(saved));
+        Json original = saved.is_null() ? Json::object() : Json::parse(json_utf8(saved_content(saved)).value_or(""));
         trusted_write(system, path, browser_policy(browser, std::move(original), allowed).dump(2));
     }
 }
