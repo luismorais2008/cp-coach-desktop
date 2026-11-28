@@ -37,6 +37,8 @@ spec.loader.exec_module(server)
 helper_spec = importlib.util.spec_from_loader('hosts_helper', __import__('importlib.machinery', fromlist=['SourceFileLoader']).SourceFileLoader('hosts_helper', str(ROOT / 'cp-coach-hosts-helper')))
 helper = importlib.util.module_from_spec(helper_spec)
 helper_spec.loader.exec_module(helper)
+sys.path.insert(0, str(ROOT))
+import cp_coach_sync
 DOMAINS = set(helper.AI_DOMAINS)
 NON_CHAT_HOSTS = helper.NON_CHAT_HOSTS - {'platform.deepseek.com', 'platform.openai.com'}
 INSTALLED_HELPER = '/usr/local/lib/cp-coach/cp-coach-hosts-helper'
@@ -348,6 +350,7 @@ class Blocker:
         self.pending_processes = {}
         self.process_warnings = set()
         self.clients = set()
+        self.sync = None
         self.shutdown = threading.Event()
         with self.lock:
             self.reconcile_emergencies(startup=True)
@@ -618,6 +621,8 @@ class Blocker:
         session['end'] = end
         session['end_reason'] = reason
         session['history_rescans'] = [end + 15, end + 60] if session['mode'] != 'practice-ai' else []
+        if self.sync:
+            session.setdefault('machine', self.sync.machine)
         self.state['sessions'].append(session)
         self.state['current'] = None
         self.pending_processes.clear()
@@ -627,6 +632,8 @@ class Blocker:
         else:
             self.network_command('remove')
         self.save()
+        if self.sync:
+            self.sync.trigger()
 
     def poll(self):
         with self.lock:
@@ -685,7 +692,7 @@ class Blocker:
     def status(self):
         with self.lock:
             self.network_command('status')
-            return dict(self.state, network=self.network, monitor_errors=self.monitor_errors, now=time.time())
+            return dict(self.state, network=self.network, monitor_errors=self.monitor_errors, now=time.time(), sync=self.sync.status() if self.sync else None)
 
     @staticmethod
     def validate_options(mode, minutes):
@@ -749,6 +756,24 @@ PANEL = (ROOT / 'cp-coach-panel.html').read_text()
 class Handler(server.Handler):
     blocker = None
     native_downloads = False
+    data_lock = threading.Lock()
+    served = set()  # revisions of cp-tools-data.json the page has read
+
+    def do_PUT(self):
+        sync = self.blocker.sync if self.blocker else None
+        with self.data_lock:
+            if sync and self.path == '/data':
+                try:
+                    current = cp_coach_sync.file_rev(Path(server.DATA).read_text())
+                except OSError:
+                    current = None
+                if current in sync.written and current not in self.served:
+                    # the sync just replaced the file and the page has not read it yet; it retries after reading
+                    self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                    return self.send(409, b'{}')
+            super().do_PUT()
+        if sync and self.path == '/data':
+            sync.trigger()
 
     def do_GET(self):
         if not self.local():
@@ -756,6 +781,14 @@ class Handler(server.Handler):
         path = self.path.split('?')[0]
         if path == '/blocker/status':
             return self.send(200, json.dumps(self.blocker.status(), ensure_ascii=False).encode())
+        if path == '/data':
+            with self.data_lock:
+                try:
+                    body = Path(server.DATA).read_bytes()
+                except OSError:
+                    return self.send(204)
+                self.served.add(cp_coach_sync.file_rev(body.decode('utf-8', 'replace')))
+                return self.send(200, body)
         if path in ('/', '/cp-tools.html'):
             page = Path(server.PAGE).read_text()
             page = page.replace('<title>CP Tools</title>', '<title>CP Coach — CP Tools</title>', 1)
@@ -776,7 +809,19 @@ class Handler(server.Handler):
             body = json.loads(self.rfile.read(length))
             if not isinstance(body, dict):
                 raise ValueError('Esperado um objeto JSON.')
-            if self.path == '/blocker/start':
+            if self.path.startswith('/sync/'):
+                sync = self.blocker.sync
+                if not sync:
+                    raise ValueError('Sincronização indisponível.')
+                if self.path == '/sync/connect':
+                    sync.connect(body.get('database_url'), body.get('api_key'), body.get('email'), body.get('password'))
+                elif self.path == '/sync/disconnect':
+                    sync.disconnect()
+                elif self.path == '/sync/now':
+                    sync.tick()
+                else:
+                    return self.send(404, b'{}')
+            elif self.path == '/blocker/start':
                 self.blocker.start(body.get('mode'), body.get('minutes', 120), body.get('strictness', 'strict'))
             elif self.path == '/blocker/preferences':
                 self.blocker.set_preferences(body.get('mode'), body.get('minutes'), body.get('strictness', 'strict'))
@@ -1030,9 +1075,11 @@ def serve_monitor(args, address_path):
     blocker = Blocker()
     blocker.clients = set()
     Handler.blocker = blocker
+    blocker.sync = cp_coach_sync.Sync(server.DATA, blocker, Handler.data_lock)
     httpd = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
     httpd.daemon_threads = True
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    threading.Thread(target=blocker.sync.run, args=(blocker.shutdown,), daemon=True).start()
     threading.Thread(target=blocker.run, daemon=True).start()
     url = 'http://localhost:%d/' % httpd.server_port
     address_path.write_text(json.dumps({'url': url, 'pid': os.getpid()}))

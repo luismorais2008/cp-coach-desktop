@@ -157,14 +157,60 @@ The training tools also work without CP Coach: `python3 cp-tools-server.py` serv
 | `cp-coach-blocker.json` | AI-control sessions, violations, the allowed-site list. Treat as private. |
 | `~/.local/share/cp-coach/webview` | The window's browser storage. Local to each machine; kept on uninstall. |
 
-To use the same data on several computers, put the folder in Syncthing (or similar) and run
-`./install.sh` once on each machine. Changes to the training data made on another computer are
-merged with yours. `cp-coach-blocker.json` has no conflict merging: consider excluding it from
-sync to keep sessions per machine. Before switching computers, end the session, close the window
-and let the sync finish.
+The local files are always the working copy, so the app works with no Internet. To use the same
+data on several computers, turn on Firebase sync (below).
 
-Nothing is sent to third parties. The app only talks to Codeforces (public API) and to the sites
-it proposes problems from.
+### Firebase sync (optional)
+
+With sync on, the training data and the list of finished AI-control sessions are also stored in
+your own Firebase Realtime Database. The app downloads on open, uploads a few seconds after each
+save, and checks for changes from other computers every 30 seconds.
+
+One-time setup in the [Firebase console](https://console.firebase.google.com):
+
+1. Create a project (the free Spark plan is enough; Analytics is not needed).
+2. **Build > Authentication > Sign-in method**: enable **Email/Password**. Then in **Users**, add
+   one user with your email and a password.
+3. **Build > Realtime Database > Create database**, in locked mode. Copy its URL, for example
+   `https://my-project-default-rtdb.europe-west1.firebasedatabase.app`.
+4. In the database's **Rules** tab, publish:
+
+   ```json
+   {
+     "rules": {
+       "users": {
+         "$uid": { ".read": "$uid === auth.uid", ".write": "$uid === auth.uid" }
+       }
+     }
+   }
+   ```
+
+5. **Project settings > General**: copy the **Web API key**.
+
+Then on each computer, open the AI control panel, expand **Sincronização**, fill in the database
+URL, the Web API key, the email and the password, and press **Ligar**.
+
+How it behaves:
+
+- **Merging.** If two computers changed the training data since they last agreed, the changes are
+  merged with the same rules the app uses for its data file. Where both changed the same field,
+  the computer doing the merge keeps its own value and says so in the panel.
+- **Backups.** Before sync replaces `cp-tools-data.json`, the previous version is copied to
+  `backups/` (the last 14 are kept).
+- **Sessions.** Finished sessions from every computer appear in one history, labelled with the
+  computer's name. A session can only be changed by the computer that ran it. The active session,
+  the allowed-site list and the idle mode stay per computer.
+- **Strict sessions.** During a restricted session with **Só sites permitidos**, sync is paused,
+  because the firewall cuts the database. It catches up when the session ends.
+- **Credentials.** The password is not stored. `~/.config/cp-coach/sync.json` (mode 600) holds the
+  database URL, the Web API key and a refresh token; **Desligar** deletes it and leaves both the
+  local files and the database untouched.
+
+Sync only runs under `cp-coach.py`, not under `cp-tools-server.py` alone. Don't combine it with
+Syncthing on the same folder.
+
+Without sync, nothing is sent to third parties. The app only talks to Codeforces (public API), to
+the sites it proposes problems from and, with sync on, to your Firebase project.
 
 ## AI control
 
@@ -268,5 +314,6 @@ puts it back while a restricted session is active).
 | `cp-coach-downloads.js` | Download bridge for the native "Guardar como" dialog. |
 | `cp-coach-hosts-helper` | Root helper for `/etc/hosts`, browser policies and the firewall. |
 | `install.sh`, `uninstall.sh` | Installer and uninstaller. |
-| `test_blocker.py` | Unit tests: `python3 test_blocker.py`. |
+| `cp_coach_sync.py` | Optional Firebase sync of the data file and the session history. |
+| `test_blocker.py`, `test_sync.py` | Unit tests: `python3 -m unittest test_blocker test_sync`. |
 | `cp-coach.png`, `cp-coach.svg` | App icon. |
