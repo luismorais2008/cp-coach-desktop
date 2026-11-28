@@ -43,6 +43,7 @@ std::vector<std::string> nul_separated(std::string text) {
     text.erase(text.find_last_not_of('\0') + 1);
     std::vector<std::string> result;
     for (const std::string_view part : split(text, '\0')) result.emplace_back(part);
+    if (result.empty()) result.emplace_back();  // a kernel thread has no arguments at all
     return result;
 }
 
@@ -61,8 +62,7 @@ Access read_link(const fs::path& path, std::string& target) {
 
 std::string ProcessRecord::command_line() const {
     std::string line;
-    for (const std::string& argument : argv) line.append(line.empty() ? "" : " ").append(argument);
-    if (argv.size() > 1 && argv.front().empty()) line.insert(0, " ");
+    for (std::size_t i = 0; i < argv.size(); ++i) line.append(i ? " " : "").append(argv[i]);
     return line.substr(0, 400);
 }
 
@@ -70,6 +70,16 @@ ProcessTable::ProcessTable(fs::path root) : ProcessTable(std::move(root), ::getu
 ProcessTable::ProcessTable(fs::path root, uid_t uid, pid_t self) : root_(std::move(root)), uid_(uid), self_(self) {}
 
 std::optional<ProcessRecord> ProcessTable::read(pid_t pid) const {
+    // A process can exit, or change owner, between any two of the reads below:
+    // whatever cannot be read completely is treated as not there.
+    try {
+        return read_unchecked(pid);
+    } catch (const std::exception&) {
+        return std::nullopt;
+    }
+}
+
+std::optional<ProcessRecord> ProcessTable::read_unchecked(pid_t pid) const {
     const fs::path folder = root_ / std::to_string(pid);
     struct stat info {};
     if (pid == self_ || ::stat(folder.c_str(), &info) != 0 || info.st_uid != uid_) return std::nullopt;
@@ -81,7 +91,7 @@ std::optional<ProcessRecord> ProcessTable::read(pid_t pid) const {
     for (const std::string_view line : split(*status, '\n')) {
         if (!line.starts_with("Uid:")) continue;
         const auto uids = words(line.substr(4));
-        ours = !uids.empty() && std::ranges::all_of(uids, [&](const std::string& uid) { return uid == std::to_string(uid_); });
+        ours = std::ranges::all_of(uids, [&](const std::string& uid) { return uid == std::to_string(uid_); });
         break;
     }
     if (!ours) return std::nullopt;
@@ -103,12 +113,17 @@ std::optional<ProcessRecord> ProcessTable::read(pid_t pid) const {
     if (!command) return std::nullopt;
     record.argv = nul_separated(*command);
     if (read_link(folder / "exe", record.executable) == Access::failed) return std::nullopt;
-    if (const auto environment = read_file(folder / "environ"))
+    try {
+        const auto environment = read_file(folder / "environ");
+        if (!environment) return std::nullopt;
         for (const std::string& entry : nul_separated(*environment))
             if (entry.starts_with("APPIMAGE=")) {
                 record.appimage = entry.substr(9);
                 break;
             }
+    } catch (const std::system_error& error) {
+        if (error.code() != std::errc::permission_denied) throw;  // e.g. a setuid program we started
+    }
     return record;
 }
 

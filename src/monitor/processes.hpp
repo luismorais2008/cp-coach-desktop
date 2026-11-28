@@ -59,6 +59,8 @@ public:
     uid_t uid() const { return uid_; }
 
 private:
+    std::optional<ProcessRecord> read_unchecked(pid_t pid) const;
+
     std::filesystem::path root_;
     uid_t uid_;
     pid_t self_;

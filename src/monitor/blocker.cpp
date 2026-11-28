@@ -620,9 +620,8 @@ void Blocker::lifecycle(std::string_view event) {
 void Blocker::add_client(pid_t pid) {
     const std::lock_guard lock(mutex_);
     struct stat info {};
-    if (::stat((environment_.processes.root() / std::to_string(pid)).c_str(), &info) != 0)
-        throw std::system_error(errno, std::generic_category(), "/proc/" + std::to_string(pid));
-    if (info.st_uid == environment_.processes.uid()) clients_.insert(pid);
+    if (::stat((environment_.processes.root() / std::to_string(pid)).c_str(), &info) == 0 && info.st_uid == environment_.processes.uid())
+        clients_.insert(pid);
 }
 
 }  // namespace cpcoach
