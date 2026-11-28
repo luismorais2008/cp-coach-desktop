@@ -6,6 +6,7 @@
 #include <httplib.h>
 
 #include <fcntl.h>
+#include <netinet/in.h>
 #include <sys/wait.h>
 
 #include <charconv>
@@ -57,7 +58,8 @@ std::optional<uid_t> loopback_listener_owner(int port) {
     // /proc/net/tcp: sl, local address, remote address, state, queues, timer, retransmits, uid, ...
     std::ifstream sockets("/proc/net/tcp");
     char local[32];
-    std::snprintf(local, sizeof local, "0100007F:%04X", static_cast<unsigned>(port));
+    // The address is printed as the machine holds it in memory: 0100007F on little-endian machines.
+    std::snprintf(local, sizeof local, "%08X:%04X", static_cast<unsigned>(htonl(INADDR_LOOPBACK)), static_cast<unsigned>(port));
     for (std::string line; std::getline(sockets, line);) {
         std::istringstream fields(line);
         std::string sl, address, remote, state, queues, timer, retransmits;
