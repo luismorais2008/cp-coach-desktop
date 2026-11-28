@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -16,6 +17,7 @@ public class MainActivity extends Activity {
     private WebView page, loader;
     private final ArrayDeque<String[]> pending = new ArrayDeque<>();
     private boolean loading;
+    private Saver current;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -30,6 +32,7 @@ public class MainActivity extends Activity {
         page.getSettings().setBuiltInZoomControls(false);
         page.getSettings().setAllowUniversalAccessFromFileURLs(true); // the bundled page calls Firebase and the Codeforces API
         page.setWebViewClient(new WebViewClient());
+        page.setWebChromeClient(new WebChromeClient()); // without one, confirm() answers false without asking
         page.addJavascriptInterface(new Bridge(), "Android");
         root.addView(page);
         setContentView(root);
@@ -49,14 +52,19 @@ public class MainActivity extends Activity {
         if (item == null) return;
         loading = true;
         String id = item[0];
-        loader.setWebViewClient(new Saver(id, saved -> {
+        Saver[] saver = new Saver[1];
+        saver[0] = new Saver(id, saved -> {
+            if (current != saver[0]) return;
+            current = null;
             loading = false;
             page.evaluateJavascript("window.refresh && refresh()", null);
             next();
-        }));
+        });
+        current = saver[0];
+        loader.setWebViewClient(current);
         loader.loadUrl(item[1]);
         loader.postDelayed(() -> { // no statement appeared (no network, anti-bot check): opening the problem tries again
-            if (loading && !Pages.saved(this, id)) { loading = false; next(); }
+            if (current == saver[0]) { current.cancel(); current = null; loader.stopLoading(); loading = false; next(); }
         }, 30000);
     }
 

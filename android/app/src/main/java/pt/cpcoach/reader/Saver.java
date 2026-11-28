@@ -21,6 +21,9 @@ class Saver extends WebViewClient {
         this.done = done;
     }
 
+    /** Stops this save: the web view is about to load another problem. */
+    void cancel() { finished = true; }
+
     @Override
     public void onPageFinished(WebView view, String url) {
         // the formulas are drawn by a script after the page loads; an anti-bot check page has no statement and reloads
