@@ -134,23 +134,24 @@ ProcessResult run_process(const std::vector<std::string>& argv, std::string_view
 }
 
 ChildProcess::ChildProcess(const std::vector<std::string>& argv) {
-    Pipe out = make_pipe();
+    Pipe in = make_pipe(), out = make_pipe();
     FileActions actions;
-    actions.discard(STDIN_FILENO, O_RDONLY);
+    actions.redirect(STDIN_FILENO, in.read);
     actions.redirect(STDOUT_FILENO, out.write);
     actions.discard(STDERR_FILENO, O_WRONLY);
     pid_ = spawn(argv, actions);
+    in_ = std::move(in.write);
     out_ = std::move(out.read);
 }
 
 ChildProcess::~ChildProcess() {
     if (pid_ <= 0) return;
-    ::kill(pid_, SIGTERM);
+    in_.reset();  // end of input asks the child to leave; the only way to reach one running as another user
+    const bool signalled = ::kill(pid_, SIGTERM) == 0;
     const auto deadline = Clock::now() + std::chrono::seconds(3);
     while (::waitpid(pid_, nullptr, WNOHANG) == 0) {
         if (Clock::now() >= deadline) {
-            ::kill(pid_, SIGKILL);
-            ::waitpid(pid_, nullptr, 0);
+            if (signalled && ::kill(pid_, SIGKILL) == 0) ::waitpid(pid_, nullptr, 0);
             return;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
