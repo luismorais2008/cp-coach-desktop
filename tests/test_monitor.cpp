@@ -503,6 +503,22 @@ TEST_F(MonitorTest, BlockRemovedBehindTheMonitorEndsTheSessionAsAnEmergency) {
     EXPECT_EQ(saved()["sessions"][0]["violations"].size(), 1u);
 }
 
+TEST_F(MonitorTest, FailedHistoryScanKeepsTheSessionUntilItCanEnd) {
+    Blocker blocker(env);
+    blocker.start("practice-no-ai", 60, "web");
+    fs::create_directories(env.home / ".mozilla/firefox");
+    fs::permissions(env.home / ".mozilla/firefox", fs::perms::none);
+    if (::geteuid() != 0) {
+        EXPECT_ANY_THROW(blocker.stop(""));
+        EXPECT_NE(saved()["current"], nullptr);
+        EXPECT_TRUE(blocked());
+    }
+    fs::permissions(env.home / ".mozilla/firefox", fs::perms::owner_all);
+    blocker.stop("");
+    EXPECT_EQ(saved()["sessions"].size(), 1u);
+    EXPECT_FALSE(blocked());
+}
+
 TEST_F(MonitorTest, StateWrittenByThePythonVersionIsKeptAsItIs) {
     // Field order, unknown fields, integer and decimal numbers and non-ASCII text all survive a load and save.
     const std::string python = R"({
@@ -716,6 +732,28 @@ TEST_F(MonitorTest, SessionsAreSharedAndSyncPausesInStrictSessions) {
     EXPECT_EQ(Json::parse(database.sessions["text"].get<std::string>()).size(), 3u);
 }
 
+TEST(Proxy, FollowsTheEnvironment) {
+    for (const char* name : {"https_proxy", "HTTPS_PROXY", "http_proxy", "no_proxy", "NO_PROXY"}) ::unsetenv(name);
+    EXPECT_FALSE(proxy_for("https", "x.firebaseio.com"));
+    ::setenv("HTTPS_PROXY", "http://me:p%40ss@proxy.example:3128/", 1);
+    const auto proxy = proxy_for("https", "x.firebaseio.com:443");
+    ASSERT_TRUE(proxy);
+    EXPECT_EQ(proxy->host, "proxy.example");
+    EXPECT_EQ(proxy->port, 3128);
+    EXPECT_EQ(proxy->user, "me");
+    EXPECT_EQ(proxy->password, "p%40ss");
+    EXPECT_FALSE(proxy_for("http", "localhost:9000"));
+    ::setenv("https_proxy", "other.example", 1);  // lower case wins, and the scheme and port are optional
+    EXPECT_EQ(proxy_for("https", "x.firebaseio.com")->host, "other.example");
+    EXPECT_EQ(proxy_for("https", "x.firebaseio.com")->port, 80);
+    ::setenv("no_proxy", "localhost, .firebaseio.com", 1);
+    EXPECT_FALSE(proxy_for("https", "x.firebaseio.com"));
+    EXPECT_TRUE(proxy_for("https", "notfirebaseio.com"));
+    ::setenv("no_proxy", "*", 1);
+    EXPECT_FALSE(proxy_for("https", "example.org"));
+    for (const char* name : {"https_proxy", "HTTPS_PROXY", "no_proxy"}) ::unsetenv(name);
+}
+
 // ---- HTTP ----
 
 TEST_F(MonitorTest, HttpApiAnswersThePage) {
@@ -807,6 +845,14 @@ TEST_F(MonitorTest, HttpApiOverARealSocket) {
     EXPECT_EQ(reply->body, R"({"error":"Sincronização indisponível."})");
     reply = client.Get("/data", {{"Host", "attacker.example"}});
     EXPECT_EQ(reply->status, 403);
+    reply = client.Post("/blocker/start", {{"X-CP-Tools", "1"}}, std::string(40000, ' '), "application/json");
+    EXPECT_EQ(reply->status, 400);
+    EXPECT_EQ(reply->body, R"({"error":"Pedido inválido."})");
+    ::umask(027);
+    fs::remove(data.path());
+    client.Put("/data", {{"X-CP-Tools", "1"}}, "{}", "application/json");
+    EXPECT_EQ(fs::status(data.path()).permissions(), fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read);
+    ::umask(022);
     EXPECT_THROW(HttpApi(env.root, data, blocker, nullptr).bind(port), std::runtime_error);
     api.stop();
 }

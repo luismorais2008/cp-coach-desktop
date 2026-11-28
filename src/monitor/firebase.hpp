@@ -34,6 +34,17 @@ HttpReply http_request(std::string_view method, const std::string& url, const st
 // Percent-encoding of everything but letters, digits and "_.-~".
 std::string url_quote(std::string_view text);
 
+struct Proxy {
+    std::string host;
+    int port = 80;
+    std::string user;
+    std::string password;
+};
+
+// The proxy the environment asks for (https_proxy / http_proxy, unless no_proxy
+// covers the host), as Python's urllib picks it. `authority` is "host[:port]".
+std::optional<Proxy> proxy_for(std::string_view scheme, std::string_view authority);
+
 struct FirebaseEndpoints {
     std::string sign_in = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword";
     std::string token = "https://securetoken.googleapis.com/v1/token";

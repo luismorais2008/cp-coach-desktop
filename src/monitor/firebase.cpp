@@ -1,8 +1,14 @@
 #include "monitor/firebase.hpp"
 
+#include "core/text.hpp"
 #include "helper/system.hpp"
 
 #include <httplib.h>
+
+#include <algorithm>
+#include <charconv>
+#include <cstdlib>
+#include <sstream>
 
 namespace cpcoach {
 namespace {
@@ -60,11 +66,51 @@ std::string url_quote(std::string_view text) {
     return quoted;
 }
 
+std::optional<Proxy> proxy_for(std::string_view scheme, std::string_view authority) {
+    const auto setting = [](std::string name) -> std::string {
+        if (const char* value = std::getenv(name.c_str()); value && *value) return value;
+        std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+        const char* value = std::getenv(name.c_str());
+        return value ? value : "";
+    };
+    const std::string_view host = authority.substr(0, authority.rfind(':') == std::string_view::npos ? authority.size() : authority.rfind(':'));
+    std::istringstream exceptions(setting("no_proxy"));
+    for (std::string entry; std::getline(exceptions, entry, ',');) {
+        const std::string_view name = trim(entry);
+        const std::string_view suffix = name.starts_with('.') ? name.substr(1) : name;
+        if (name == "*" || (!suffix.empty() && (host == suffix || (host.ends_with(suffix) && host[host.size() - suffix.size() - 1] == '.'))))
+            return std::nullopt;
+    }
+    std::string value = setting(std::string(scheme) + "_proxy");
+    if (value.empty()) return std::nullopt;
+    if (const auto at = value.find("://"); at != std::string::npos) value.erase(0, at + 3);
+    value = value.substr(0, value.find('/'));
+    Proxy proxy;
+    if (const auto at = value.rfind('@'); at != std::string::npos) {
+        const std::string credentials = value.substr(0, at);
+        proxy.user = credentials.substr(0, credentials.find(':'));
+        if (const auto colon = credentials.find(':'); colon != std::string::npos) proxy.password = credentials.substr(colon + 1);
+        value.erase(0, at + 1);
+    }
+    const auto colon = value.rfind(':');
+    proxy.host = value.substr(0, colon);
+    proxy.port = 80;
+    if (colon != std::string::npos) {
+        const std::string_view port = std::string_view(value).substr(colon + 1);
+        if (std::from_chars(port.data(), port.data() + port.size(), proxy.port).ptr != port.data() + port.size()) return std::nullopt;
+    }
+    return proxy.host.empty() ? std::nullopt : std::optional(proxy);
+}
+
 HttpReply http_request(std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers) {
     const auto scheme_end = url.find("://");
     const auto path_start = scheme_end == std::string::npos ? std::string::npos : url.find('/', scheme_end + 3);
     if (path_start == std::string::npos) throw SyncError("Sem ligação à base de dados (endereço inválido).");
     httplib::Client client(url.substr(0, path_start));
+    if (const auto proxy = proxy_for(url.substr(0, scheme_end), url.substr(scheme_end + 3, path_start - scheme_end - 3))) {
+        client.set_proxy(proxy->host.c_str(), proxy->port);
+        if (!proxy->user.empty()) client.set_proxy_basic_auth(proxy->user.c_str(), proxy->password.c_str());
+    }
     client.set_connection_timeout(10);
     client.set_read_timeout(10);
     client.set_write_timeout(10);
