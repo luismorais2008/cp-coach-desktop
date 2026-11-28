@@ -58,7 +58,7 @@ Sync::Sync(DataFile& data, Blocker* blocker, fs::path config_folder, FirebaseEnd
     // Ownership of a session goes by this random id, not by the hostname, which two computers can share.
     if (const auto identity = read_optional(folder_ / "machine-id")) machine_id_ = trim(*identity);
     if (machine_id_.empty()) {
-        machine_id_ = new_revision() + new_revision() + new_revision().substr(0, 4);
+        machine_id_ = random_hex(32);
         try {
             make_private_folder(folder_);
             write_private(folder_ / "machine-id", machine_id_);

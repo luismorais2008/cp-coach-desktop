@@ -576,7 +576,7 @@ void Blocker::start(const Json& mode, const Json& minutes, const Json& strictnes
     check_strictness(strictness);
     state_["idle"] = Json{{"mode", mode}, {"minutes", minutes}};
     const double now = environment_.now();
-    current() = Json{{"id", new_revision() + new_revision() + new_revision().substr(0, 4)},
+    current() = Json{{"id", random_hex(32)},
                      {"mode", mode},
                      {"strictness", strictness},
                      {"allowed", state_["allowed"]},

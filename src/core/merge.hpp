@@ -26,6 +26,9 @@ MergedFile merge_files(std::string_view base, std::string_view ours, std::string
 // The "rev" of a cp-tools-data.json text, if it has one.
 std::optional<std::string> file_revision(std::string_view text);
 
+// `length` random hexadecimal digits; 32 of them identify a session or a computer.
+std::string random_hex(std::size_t length);
+
 // A fresh revision identifier: 14 random hexadecimal digits.
 std::string new_revision();
 
