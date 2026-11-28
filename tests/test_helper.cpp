@@ -143,6 +143,35 @@ TEST_F(HelperTest, InvalidExistingPolicyStopsBeforeAnythingIsOverwritten) {
     EXPECT_FALSE(fs::exists(root / "etc/opt/chrome/policies/managed/cp-coach.json"));
 }
 
+TEST_F(HelperTest, PolicyFileInUtf16IsAcceptedAndRestored) {
+    const fs::path chrome = root / "etc/chromium/policies/managed/cp-coach.json";
+    fs::create_directories(chrome.parent_path());
+    for (const bool mark : {true, false}) {
+        std::string original = mark ? "\xff\xfe" : "";
+        for (const char c : std::string_view(R"({"HomepageLocation": "https://example.org/"})")) original += {c, '\0'};
+        write(chrome, original);
+        call("apply", apply_request());
+        EXPECT_EQ(Json::parse(read(chrome))["HomepageLocation"], "https://example.org/");
+        call("remove");
+        EXPECT_EQ(read(chrome), original);
+    }
+    EXPECT_EQ(json_utf8(std::string_view("\0\0\0[\0\0\0]", 8)), "[]");
+    EXPECT_EQ(json_utf8(std::string_view("\"\0\x3d\xd8\x00\xde\"\0", 8)), "\"\xf0\x9f\x98\x80\"");
+    EXPECT_EQ(json_utf8(std::string_view("\"\0\x3d\xd8\"\0", 6)), std::nullopt);
+    EXPECT_EQ(json_utf8("\xef\xbb\xbf{}"), "{}");
+    EXPECT_EQ(json_utf8("7"), "7");
+}
+
+TEST_F(HelperTest, UnusableHostsFileStopsBeforeAnythingChanges) {
+    fs::rename(root / "etc/hosts", root / "etc/hosts.real");
+    fs::create_symlink(root / "etc/hosts.real", root / "etc/hosts");
+    EXPECT_THROW(call("apply", apply_request()), UserError);
+    EXPECT_THROW(call("apply-strict", strict_request()), UserError);
+    EXPECT_FALSE(fs::exists(root / "etc/opt/chrome/policies/managed/cp-coach.json"));
+    EXPECT_FALSE(fs::exists(root / "nft-state"));
+    EXPECT_EQ(read(root / "etc/hosts.real"), kHosts);
+}
+
 TEST_F(HelperTest, JournalRecordsEarlyRemovalsOnly) {
     call("apply", apply_request());
     call("remove");
