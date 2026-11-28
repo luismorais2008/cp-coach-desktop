@@ -8,6 +8,7 @@ add_executable(cpcoach-tests
     test_helper.cpp
     test_merge.cpp
     test_monitor.cpp
+    test_policy.cpp
     test_url.cpp
 )
 target_link_libraries(cpcoach-tests PRIVATE cpcoach-app GTest::gtest_main)

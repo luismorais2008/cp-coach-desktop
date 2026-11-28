@@ -7,6 +7,7 @@
 #include "helper/helper.hpp"
 #include "helper/hosts.hpp"
 #include "monitor/http_api.hpp"
+#include "monitor/watcher.hpp"
 #include "sys/sqlite.hpp"
 #include "sys/fd.hpp"
 
@@ -673,6 +674,24 @@ TEST_F(MonitorTest, SyncUploadsDownloadsAndMergesWithBackups) {
     EXPECT_EQ(again.status()["configured"], true);
     EXPECT_EQ(again.machine_id(), sync.machine_id());
     EXPECT_EQ(again.machine_id().size(), 32u);
+}
+
+TEST_F(MonitorTest, WatcherNoticesAFileCreatedReplacedAndDeleted) {
+    using namespace std::chrono_literals;
+    const fs::path target = root / "sys/etc/chromium/policies/managed/cp-coach.json";
+    fs::create_directories(target.parent_path());
+    NetworkWatcher watcher(env);
+    EXPECT_FALSE(watcher.wait(0ms));
+    write(target, "{}");
+    EXPECT_TRUE(watcher.wait(0ms));
+    write(root / "replacement", "{\"a\": 1}");
+    fs::rename(root / "replacement", target);
+    EXPECT_TRUE(watcher.wait(0ms));
+    fs::remove(target);
+    EXPECT_TRUE(watcher.wait(0ms));
+    EXPECT_FALSE(watcher.wait(0ms));
+    write(root / "sys/etc/hosts", "127.0.0.1 localhost\n127.0.0.1 other\n");
+    EXPECT_TRUE(watcher.wait(0ms));
 }
 
 TEST_F(MonitorTest, FirstRunKeepsACopyOfTheDataAsFound) {
