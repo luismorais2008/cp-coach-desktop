@@ -212,6 +212,34 @@ Syncthing on the same folder.
 Without sync, nothing is sent to third parties. The app only talks to Codeforces (public API), to
 the sites it proposes problems from and, with sync on, to your Firebase project.
 
+### Phone reader (optional, Android)
+
+`android/` holds a small Android app, "CP Coach Leitor", to read CF Trainer problems on the phone before you solve them
+on the computer. It needs Firebase sync to be set up, and it is optional: if you never open it, CF Trainer behaves
+exactly as before.
+
+- **Mais 3 problemas** picks one easy, one medium and one hard problem with the CF Trainer rules (your rating, your
+  filters, unsolved only) and adds them to a queue stored with your training data. There is no limit; press it again
+  for more. Queued problems never change.
+- Statements are saved on the phone as soon as they are queued, so they can be read offline.
+- **Filtros** edits the same filters as CF Trainer (contest type, date, contest number, tags); a change on the phone
+  shows up on the computer and the other way round.
+- On the computer, **Gerar problemas** fills each difficulty with the oldest queued problem of that difficulty and
+  marks it "da fila"; difficulties with nothing queued get a random problem as usual. A problem leaves the queue only
+  when you start it (alone or in a virtual contest), so the others stay for later, including other days.
+- The phone app has no timer and never changes your rating or history.
+
+Build and install (needs JDK 17 and the Android SDK; set `sdk.dir` in `android/local.properties` or `ANDROID_HOME`):
+
+```sh
+cd android
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk   # or copy the APK to the phone and open it
+```
+
+Sign in with the same database URL, Web API key, email and password as on the computer. The password is not stored.
+Update the computer to this version first: an older CP Coach drops the queue the next time it saves.
+
 ## AI control
 
 A small collapsible panel lets you choose how you are training:

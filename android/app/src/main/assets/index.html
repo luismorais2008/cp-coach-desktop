@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CP Coach Leitor</title>
+<style>
+:root{--bg:#0f1317;--fg:#e6e9ec;--mut:#98a2ad;--line:#2a3138;--card:#171c22;--acc:#6cb0ff;--ok:#56c271;--bad:#ef6b73;--warn:#e5a84b}
+*{box-sizing:border-box}
+body{font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;padding:16px}
+h1{font-size:20px;margin:0 0 2px}
+.mut{color:var(--mut);font-size:13px}
+.card{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:12px 14px;background:var(--card)}
+button{font:inherit;padding:11px 14px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;width:100%;margin-top:8px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#0c1220;font-weight:600}
+button:disabled{opacity:.5}
+input{font:inherit;width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:3px 0 10px}
+label{font-size:13px;color:var(--mut)}
+.p{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.p:first-of-type{border-top:0}
+.d{font-size:11px;font-weight:700;text-transform:uppercase;width:58px;flex:none}
+.d0{color:var(--ok)}.d1{color:var(--warn)}.d2{color:var(--bad)}
+.n{flex:1}.s{font-size:12px;color:var(--mut);flex:none}
+#msg{min-height:20px;margin:8px 0;font-size:14px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+summary{padding:4px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0 12px}
+.chips label{font-size:15px;color:var(--fg);display:flex;align-items:center;gap:6px}
+.chips input{width:20px;height:20px;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>CP Coach Leitor</h1>
+<div class="mut" id="sub">Problemas do CF Trainer para ler antes</div>
+<div id="msg"></div>
+
+<div id="login" class="card" hidden>
+  <label>URL da base de dados Firebase</label><input id="db" inputmode="url" placeholder="https://…firebaseio.com" autocapitalize="off">
+  <label>Chave de API da Web</label><input id="key" autocapitalize="off" autocomplete="off">
+  <label>Email</label><input id="email" type="email" autocapitalize="off">
+  <label>Palavra-passe</label><input id="password" type="password">
+  <button class="pri" id="connect">Ligar</button>
+  <div class="mut" style="margin-top:8px">Os mesmos dados da secção "Sincronização" do CP Coach no computador. A palavra-passe não fica guardada.</div>
+</div>
+
+<div id="main" hidden>
+  <div id="sets"></div>
+  <details class="card" id="filters">
+    <summary>Filtros <span class="mut" id="filterSummary"></span></summary>
+    <label>Tipo de contest</label>
+    <div class="chips" id="types"></div>
+    <label>Contests a partir de (data)</label><input id="minDate" type="date">
+    <label>ou número do contest ≥</label><input id="minContestId" type="number" min="1" placeholder="ex: 1500">
+    <label>Tags do Codeforces (separadas por vírgulas)</label><input id="tags" autocapitalize="off" placeholder="ex: dp, graphs">
+    <button id="clearFilters">Limpar filtros</button>
+    <div class="mut" style="margin-top:8px">São os mesmos filtros do CF Trainer no computador: mudar aqui muda lá. Valem para os próximos problemas gerados. Se nenhum problema cumprir os filtros, são ignorados para essa dificuldade.</div>
+  </details>
+  <button class="pri" id="more">Mais 3 problemas</button>
+  <button id="reload">Atualizar</button>
+  <button id="logout">Desligar</button>
+  <div class="mut" style="margin-top:12px">Cada problema fica na fila até o começares no CF Trainer do computador, mesmo noutro dia. Ler aqui é opcional: o temporizador e o rating só contam no computador.</div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword', TOKEN = 'https://securetoken.googleapis.com/v1/token';
+const QUEUE_KEY = 'cpqueue.v1', STATE_KEY = 'cfTrainerState';
+// the same rules as the CF Trainer on the computer (cp-tools.html): keep them in step
+const OFFSET_RANGES = [[-350, -100], [-100, 100], [100, 350]], DIFF_LABELS = ['Fácil', 'Médio', 'Difícil'];
+const TYPE_LABELS = { div1: 'Div. 1', div2: 'Div. 2', div12: 'Div. 1 + 2', div3: 'Div. 3', div4: 'Div. 4', edu: 'Educational', global: 'Global', other: 'Outros' };
+const CONTEST_TYPES = Object.keys(TYPE_LABELS);
+const DEFAULT_STATE = { rating: 1200, startRating: 1200, history: [], handle: '', timeLimit: 40 };
+const native = window.Android || { saved: () => false, save() {}, keep() {}, open: (id, url) => window.open(url) };
+
+let config = null; try { config = JSON.parse(localStorage.getItem('config')); } catch (e) {}
+let queue = { items: [] }; try { queue = JSON.parse(localStorage.getItem('queue')) || queue; } catch (e) {}
+let filters = null; try { filters = JSON.parse(localStorage.getItem('filters')); } catch (e) {}
+let idToken = null, expires = 0, problemset = null, contests = null, saving = Promise.resolve();
+
+function say(text, bad) { $('msg').textContent = text || ''; $('msg').className = bad ? 'bad' : 'ok'; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const problemId = p => '' + p.contestId + p.index;
+const problemUrl = p => `https://codeforces.com/problemset/problem/${p.contestId}/${p.index}`;
+
+// ---------- Firebase (REST) ----------
+async function request(url, options) {
+  let response;
+  try { response = await fetch(url, options); } catch (e) { throw new Error('Sem ligação à Internet.'); }
+  return response;
+}
+async function signIn(password) {
+  const r = await request(AUTH + '?key=' + encodeURIComponent(config.key), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: config.email, password, returnSecureToken: true }) });
+  const a = await r.json();
+  if (!r.ok) throw new Error('Login recusado: ' + ((a.error && a.error.message) || r.status) + '.');
+  config.uid = a.localId; config.refresh = a.refreshToken;
+  idToken = a.idToken; expires = Date.now() + 1000 * (parseInt(a.expiresIn) || 3600);
+}
+async function token() {
+  if (!idToken || Date.now() > expires - 60000) {
+    const r = await request(TOKEN + '?key=' + encodeURIComponent(config.key), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(config.refresh) });
+    const a = await r.json();
+    if (!r.ok) throw new Error('Login expirado: ' + ((a.error && a.error.message) || r.status) + '. Desliga e volta a ligar.');
+    config.refresh = a.refresh_token; localStorage.setItem('config', JSON.stringify(config));
+    idToken = a.id_token; expires = Date.now() + 1000 * (parseInt(a.expires_in) || 3600);
+  }
+  return idToken;
+}
+const dataUrl = async () => `${config.db}/users/${encodeURIComponent(config.uid)}/cp-coach/data.json?auth=${encodeURIComponent(await token())}`;
+// The training data as the computer uploaded it: { file, etag }; file is null before the first upload.
+async function readData() {
+  const r = await request(await dataUrl(), { headers: { 'X-Firebase-ETag': 'true' } });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'A base de dados recusou o acesso. Confirma as regras e o login.' : 'Erro ' + r.status + ' da base de dados.');
+  const value = await r.json();
+  let file = null;
+  if (value && value.text) { file = JSON.parse(value.text); if (!file || !file.cptools || !file.data) throw new Error('Os dados na base de dados não são válidos.'); }
+  return { file, etag: r.headers.get('ETag') };
+}
+function parseKey(file, key, fallback) { try { const v = JSON.parse(file.data[key]); return v == null ? fallback : v; } catch (e) { return fallback; } }
+function queueOf(file) { const q = file && parseKey(file, QUEUE_KEY, null); return q && Array.isArray(q.items) ? q : { items: [] }; }
+function filtersOf(state) {
+  const f = Object.assign({ types: CONTEST_TYPES.slice(), minDate: '', minContestId: '' }, (state && state.filters) || {});
+  if (!Array.isArray(f.types)) f.types = CONTEST_TYPES.slice();
+  return f;
+}
+// Changes the data with change(file), only if nothing else was uploaded meanwhile; returns the file as saved.
+async function update(change) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const { file, etag } = await readData();
+    if (!file) throw new Error('Ainda não há dados na base de dados. Liga primeiro a sincronização no computador.');
+    change(file);
+    file.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    file.saved = new Date().toISOString();
+    const r = await request(await dataUrl(), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'if-match': etag },
+      body: JSON.stringify({ rev: file.rev, text: JSON.stringify(file), machine: 'telemóvel', saved: Date.now() / 1000 }) });
+    if (r.ok) return file;
+    if (r.status !== 412) throw new Error('Erro ' + r.status + ' ao guardar na base de dados.');
+  }
+  throw new Error('Os dados estão a mudar no computador; tenta outra vez.');
+}
+
+// ---------- Codeforces ----------
+async function api(path) {
+  const r = await request('https://codeforces.com/api/' + path), data = await r.json();
+  if (data.status !== 'OK') throw new Error(data.comment || 'Erro na API do Codeforces');
+  return data.result;
+}
+function classifyContest(name) {
+  const d1 = /Div\. ?1/i.test(name), d2 = /Div\. ?2/i.test(name);
+  if (d1 && d2) return 'div12';
+  if (d1) return 'div1';
+  if (d2) return 'div2';
+  if (/Div\. ?3/i.test(name)) return 'div3';
+  if (/Div\. ?4/i.test(name)) return 'div4';
+  if (/Educational/i.test(name)) return 'edu';
+  if (/Global Round/i.test(name)) return 'global';
+  return 'other';
+}
+function filtersActive(f) { return f.types.length < CONTEST_TYPES.length || !!f.minDate || !!f.minContestId || !!(f.tags && f.tags.length); }
+function passesFilters(f, p) {
+  const meta = contests && contests.get(p.contestId), minId = parseInt(f.minContestId) || 0;
+  if (f.tags && f.tags.length && !(p.tags || []).some(t => f.tags.includes(t))) return false;
+  if (f.types.length < CONTEST_TYPES.length && !f.types.includes(meta ? meta.type : 'other')) return false;
+  if (f.minDate) {
+    const minTs = new Date(f.minDate).getTime();
+    if (meta && meta.start) { if (meta.start < minTs) return false; }
+    else if (minId && p.contestId < minId) return false;
+  }
+  return !(minId && p.contestId < minId);
+}
+const roundRating = r => Math.max(800, Math.min(3500, Math.round(r / 100) * 100));
+const randInt = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function pickProblems(rating, filters, skip) {
+  const unsolved = problemset.filter(p => !skip.has(problemId(p)));
+  const filtered = filtersActive(filters) ? unsolved.filter(p => passesFilters(filters, p)) : unsolved;
+  let relaxed = false;
+  const taken = new Set();
+  const picks = OFFSET_RANGES.map(([lo, hi]) => {
+    const target = roundRating(rating + randInt(lo, hi));
+    const tiers = [filtered.filter(p => p.rating === target), filtered.filter(p => Math.abs(p.rating - target) <= 100),
+      unsolved.filter(p => p.rating === target), unsolved.filter(p => Math.abs(p.rating - target) <= 100)];
+    for (let t = 0; t < tiers.length; t++) {
+      const tier = tiers[t].filter(p => !taken.has(problemId(p))); // one problem is never queued for two difficulties
+      if (tier.length) { if (t >= 2) relaxed = true; const p = tier[Math.floor(Math.random() * tier.length)]; taken.add(problemId(p)); return p; }
+    }
+    return null;
+  });
+  picks.relaxed = relaxed;
+  return picks;
+}
+async function newSet() {
+  await saving.catch(() => {});
+  say('A carregar o problemset do Codeforces…');
+  if (!problemset) problemset = (await api('problemset.problems')).problems.filter(p => p.rating && p.contestId);
+  const { file } = await readData();
+  if (!file) throw new Error('Ainda não há dados na base de dados. Liga primeiro a sincronização no computador.');
+  const state = parseKey(file, STATE_KEY, {}), profile = parseKey(file, 'cptools.profile', {});
+  const rating = typeof state.rating === 'number' ? state.rating : 1200, handle = (state.handle || profile.handle || '').trim();
+  const filters = filtersOf(state);
+  if (filtersActive(filters) && !contests) {
+    try { contests = new Map((await api('contest.list?gym=false')).map(c => [c.id, { start: c.startTimeSeconds ? c.startTimeSeconds * 1000 : null, type: classifyContest(c.name) }])); }
+    catch (e) { contests = new Map(); }
+  }
+  const skip = new Set();
+  if (handle) try { for (const s of await api('user.status?handle=' + encodeURIComponent(handle))) if (s.verdict === 'OK') skip.add(problemId(s.problem)); } catch (e) {}
+  for (const h of state.history || []) { const m = /problem\/(\d+)\/(\w+)/.exec(h.url || ''); if (m) skip.add(m[1] + m[2]); } // already given by the trainer
+  say('A guardar na fila…');
+  let relaxed = false;
+  const file2 = await update(latest => {
+    const q = queueOf(latest);
+    for (const x of q.items) skip.add(problemId(x));
+    const picks = pickProblems(rating, filters, skip), ts = Date.now();
+    if (!picks.some(Boolean)) throw new Error('Não há problemas por resolver perto do teu rating.');
+    relaxed = !!picks.relaxed;
+    q.items.push(...picks.map((p, diff) => p && { id: problemId(p), ts, by: 'telemóvel', diff, contestId: p.contestId, index: p.index, name: p.name, rating: p.rating }).filter(Boolean));
+    latest.data[QUEUE_KEY] = JSON.stringify(q);
+  });
+  return { queue: queueOf(file2), relaxed };
+}
+
+// ---------- screen ----------
+function show(q) {
+  if (q) { queue = q; localStorage.setItem('queue', JSON.stringify(q)); }
+  const items = (queue.items || []).filter(x => x && x.contestId && x.index).sort((a, b) => a.ts - b.ts || a.diff - b.diff), ids = [];
+  $('sets').innerHTML = items.length ? '' : '<div class="card mut">A fila está vazia. Carrega em "Mais 3 problemas" para gerar um fácil, um médio e um difícil e lê-los antes.</div>';
+  let card = null, last = null;
+  for (const p of items) {
+    const day = new Date(p.ts).toLocaleDateString('pt-PT', { weekday: 'short', day: 'numeric', month: 'numeric' });
+    if (day !== last) {
+      card = document.createElement('div'); card.className = 'card';
+      card.innerHTML = `<div class="mut">Gerados ${esc(day)}</div>`;
+      $('sets').appendChild(card); last = day;
+    }
+    const id = problemId(p), saved = native.saved(id); ids.push(id);
+    const row = document.createElement('div'); row.className = 'p';
+    row.innerHTML = `<span class="d d${p.diff}">${DIFF_LABELS[p.diff] || ''}</span><span class="n">${esc(id)} — ${esc(p.name)}</span><span class="s">${saved ? 'guardado' : ''}</span>`;
+    row.onclick = () => native.open(id, problemUrl(p));
+    card.appendChild(row);
+    if (!saved && navigator.onLine) native.save(id, problemUrl(p));
+  }
+  return ids;
+}
+function showFilters() {
+  const f = filtersOf({ filters });
+  $('types').innerHTML = CONTEST_TYPES.map(t => `<label><input type="checkbox" value="${t}" ${f.types.includes(t) ? 'checked' : ''}> ${TYPE_LABELS[t]}</label>`).join('');
+  $('minDate').value = f.minDate || ''; $('minContestId').value = f.minContestId || ''; $('tags').value = (f.tags || []).join(', ');
+  const parts = [];
+  if (f.tags && f.tags.length) parts.push('tags: ' + f.tags.join(', '));
+  if (f.types.length < CONTEST_TYPES.length) parts.push(f.types.length ? f.types.map(t => TYPE_LABELS[t] || t).join(', ') : 'nenhum tipo');
+  if (f.minDate) parts.push('desde ' + f.minDate);
+  if (f.minContestId) parts.push('contest ≥ ' + f.minContestId);
+  $('filterSummary').textContent = parts.length ? '(' + parts.join(' · ') + ')' : '(sem filtros)';
+}
+function keepFilters(file) { filters = filtersOf(parseKey(file, STATE_KEY, {})); localStorage.setItem('filters', JSON.stringify(filters)); showFilters(); }
+// Saves what the filter form shows into the trainer's state, leaving the rest of it alone.
+function saveFilters(clear) {
+  const form = clear ? { types: CONTEST_TYPES.slice(), minDate: '', minContestId: '', tags: [] } : {
+    types: [...$('types').querySelectorAll('input:checked')].map(x => x.value), minDate: $('minDate').value, minContestId: $('minContestId').value.trim(),
+    tags: $('tags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean) };
+  say('A guardar os filtros…');
+  saving = saving.catch(() => {}).then(() => update(file => {
+    const state = parseKey(file, STATE_KEY, null) || Object.assign({}, DEFAULT_STATE);
+    state.filters = Object.assign({}, state.filters || {}, form);
+    file.data[STATE_KEY] = JSON.stringify(state);
+  })).then(file => { keepFilters(file); say('Filtros guardados.'); }, e => { showFilters(); say(e.message + ' Os filtros não mudaram.', true); });
+}
+async function reload() {
+  if (!config) return;
+  try { await saving.catch(() => {}); const { file } = await readData(); if (file) keepFilters(file); native.keep(show(queueOf(file)).join(',')); say(''); }
+  catch (e) { show(); say(e.message + ' A mostrar a última fila guardada.', true); }
+}
+function refresh() { if (config) show(); }
+function screen() {
+  $('login').hidden = !!config; $('main').hidden = !config;
+  $('sub').textContent = config ? config.email : 'Problemas do CF Trainer para ler antes';
+}
+$('connect').onclick = async () => {
+  const db = $('db').value.trim().replace(/\/+$/, '');
+  if (!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/i.test(db)) return say('O URL deve ser https://….firebaseio.com ou https://….firebasedatabase.app', true);
+  $('connect').disabled = true; say('A ligar…');
+  config = { db, key: $('key').value.trim(), email: $('email').value.trim() };
+  try { await signIn($('password').value); localStorage.setItem('config', JSON.stringify(config)); $('password').value = ''; screen(); await reload(); }
+  catch (e) { config = null; say(e.message, true); }
+  $('connect').disabled = false;
+};
+$('more').onclick = async () => {
+  $('more').disabled = true;
+  try { const r = await newSet(); show(r.queue); say('Problemas novos na fila.' + (r.relaxed ? ' Filtros ignorados em pelo menos uma dificuldade, por falta de problemas.' : '')); } catch (e) { say(e.message, true); }
+  $('more').disabled = false;
+};
+$('reload').onclick = reload;
+$('filters').onchange = () => saveFilters(false);
+$('clearFilters').onclick = () => saveFilters(true);
+$('logout').onclick = () => {
+  if (!confirm('Desligar esta app da base de dados? A fila fica na base de dados.')) return;
+  localStorage.clear(); config = null; filters = null; showFilters(); idToken = null; queue = { items: [] }; native.keep(''); screen(); say('');
+};
+screen(); showFilters();
+if (config) { show(); reload(); }
+</script>
+</body>
+</html>
