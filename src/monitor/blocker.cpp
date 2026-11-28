@@ -444,12 +444,12 @@ void Blocker::scan_processes() {
 // ---- the session ----
 
 void Blocker::finish(std::string_view reason, std::optional<double> end_time) {
+    const double now = environment_.now();
+    const double end = end_time ? *end_time : std::min(now, number_of(current(), "deadline", now));
+    monitor_errors_.clear();
+    scan_history(current(), end);  // if this fails the session is still the current one, and ending it is tried again
     Json session = std::move(current());
     current() = nullptr;
-    const double now = environment_.now();
-    const double end = end_time ? *end_time : std::min(now, number_of(session, "deadline", now));
-    monitor_errors_.clear();
-    scan_history(session, end);
     session["end"] = end;
     session["end_reason"] = reason;
     session["history_rescans"] = text_of(session, "mode") != kFreeMode ? Json::array({end + 15, end + 60}) : Json::array();
