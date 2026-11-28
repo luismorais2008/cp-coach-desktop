@@ -16,6 +16,7 @@ public:
     explicit MonitorClient(std::string url);
 
     const std::string& url() const { return url_; }
+    int port() const { return port_; }
 
     // GET /blocker/status. Throws std::runtime_error if the monitor does not answer properly.
     Json status(std::chrono::seconds timeout) const;
@@ -30,8 +31,7 @@ private:
     Json request(const char* method, const std::string& path, const std::string& body, std::chrono::seconds timeout) const;
 
     std::string url_;
-    std::string host_;
-    int port_ = 0;
+    int port_ = 0;  // on 127.0.0.1
 };
 
 struct MonitorLaunch {
@@ -42,6 +42,9 @@ struct MonitorLaunch {
 
 // The monitor that is serving `paths`, registered with this process as a client, if there is one.
 std::optional<MonitorClient> running_monitor(const MonitorPaths& paths);
+
+// The user whose process listens on 127.0.0.1:port, if any does.
+std::optional<uid_t> loopback_listener_owner(int port);
 
 // As running_monitor, starting a detached monitor first when none answers.
 // Throws std::runtime_error naming the log file if it does not come up.

@@ -9,6 +9,9 @@
 #include <sys/wait.h>
 
 #include <charconv>
+#include <cstdio>
+#include <fstream>
+#include <sstream>
 #include <thread>
 
 namespace cpcoach {
@@ -23,14 +26,14 @@ MonitorClient::MonitorClient(std::string url) : url_(std::move(url)) {
     const auto end = rest.find('/');
     if (!url_.starts_with(scheme) || colon == std::string_view::npos || end == std::string_view::npos || colon > end)
         throw std::runtime_error("Endereço do monitor inválido.");
-    host_ = rest.substr(0, colon);
+    if (rest.substr(0, colon) != "localhost") throw std::runtime_error("Endereço do monitor inválido.");
     const std::string_view port = rest.substr(colon + 1, end - colon - 1);
     if (std::from_chars(port.data(), port.data() + port.size(), port_).ptr != port.data() + port.size() || port_ <= 0)
         throw std::runtime_error("Endereço do monitor inválido.");
 }
 
 Json MonitorClient::request(const char* method, const std::string& path, const std::string& body, std::chrono::seconds timeout) const {
-    httplib::Client client(host_, port_);
+    httplib::Client client("127.0.0.1", port_);  // where the monitor listens; "localhost" could also mean ::1
     client.set_connection_timeout(timeout);
     client.set_read_timeout(timeout);
     client.set_write_timeout(timeout);
@@ -50,12 +53,29 @@ Json MonitorClient::foreground(pid_t pid, std::chrono::seconds timeout) const {
 
 void MonitorClient::background(std::chrono::seconds timeout) const { request("POST", "/blocker/background", "{}", timeout); }
 
+std::optional<uid_t> loopback_listener_owner(int port) {
+    // /proc/net/tcp: sl, local address, remote address, state, queues, timer, retransmits, uid, ...
+    std::ifstream sockets("/proc/net/tcp");
+    char local[32];
+    std::snprintf(local, sizeof local, "0100007F:%04X", static_cast<unsigned>(port));
+    for (std::string line; std::getline(sockets, line);) {
+        std::istringstream fields(line);
+        std::string sl, address, remote, state, queues, timer, retransmits;
+        unsigned long uid = 0;
+        if (fields >> sl >> address >> remote >> state >> queues >> timer >> retransmits >> uid && address == local && state == "0A")
+            return static_cast<uid_t>(uid);
+    }
+    return std::nullopt;
+}
+
 std::optional<MonitorClient> running_monitor(const MonitorPaths& paths) {
     try {
         const auto text = helper::read_file(paths.address);
         const auto address = text ? parse_json(*text) : std::nullopt;
         if (!address || !address->is_object() || !address->contains("url") || !(*address)["url"].is_string()) return std::nullopt;
         MonitorClient client((*address)["url"].get<std::string>());
+        // A monitor that crashed leaves its address behind, and the port may since belong to someone else.
+        if (loopback_listener_owner(client.port()) != ::getuid()) return std::nullopt;
         client.foreground(::getpid(), 2s);
         return client;
     } catch (const std::exception&) {

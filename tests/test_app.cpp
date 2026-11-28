@@ -4,6 +4,7 @@
 #include "helper/files.hpp"
 
 #include <gtest/gtest.h>
+#include <httplib.h>
 
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -127,7 +128,7 @@ TEST_F(AppTest, LockIsFreedWhenTheWindowGoes) {
 TEST_F(AppTest, MonitorAddressIsValidated) {
     EXPECT_NO_THROW(MonitorClient("http://localhost:8765/"));
     for (const char* bad : {"", "localhost:1/", "https://localhost:1/", "http://localhost/", "http://localhost:x/", "http://localhost:0/",
-                            "http://localhost:99999999999/", "http://localhost:80"})
+                            "http://localhost:99999999999/", "http://localhost:80", "http://example.com:80/", "http://127.0.0.1:80/"})
         EXPECT_THROW(MonitorClient{bad}, std::runtime_error) << bad;
     const MonitorPaths paths = monitor_paths(root, root);
     EXPECT_FALSE(running_monitor(paths));
@@ -135,6 +136,17 @@ TEST_F(AppTest, MonitorAddressIsValidated) {
         std::ofstream(paths.address) << text;
         EXPECT_FALSE(running_monitor(paths)) << text;
     }
+}
+
+TEST_F(AppTest, MonitorPortMustBeListenedOnByThisUser) {
+    httplib::Server server;
+    const int port = server.bind_to_any_port("127.0.0.1");
+    ASSERT_GT(port, 0);
+    EXPECT_EQ(loopback_listener_owner(port), ::getuid());
+    const MonitorPaths paths = monitor_paths(root, root);
+    std::ofstream(paths.address) << "{\"url\":\"http://localhost:1/\"}";
+    EXPECT_FALSE(loopback_listener_owner(1));
+    EXPECT_FALSE(running_monitor(paths));
 }
 
 TEST_F(AppTest, StartsADetachedMonitorAndReusesIt) {
