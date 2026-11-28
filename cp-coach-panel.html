@@ -15,6 +15,7 @@ body{height:auto;min-height:100%;box-sizing:border-box;padding-bottom:var(--cp-p
 .cb-detail{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #cb-error{color:#ffb4b4;overflow-wrap:anywhere}
 #cb-allowed{width:100%;box-sizing:border-box;font:12px monospace}
+#cb-sync-form label{display:block;margin:4px 0}#cb-sync-form input{width:100%;box-sizing:border-box}
 @media(max-width:760px),(max-height:650px){
   #cp-blocker[data-expanded="true"]{position:relative;bottom:auto;right:auto;align-self:flex-end;flex-shrink:0;margin:12px}
 }
@@ -31,6 +32,18 @@ body{height:auto;min-height:100%;box-sizing:border-box;padding-bottom:var(--cp-p
     <div id="cb-mode-hint" hidden>Termina a sessão atual para mudar de modo.</div>
     <div id="cb-error" role="alert"></div>
     <details><summary>Sites permitidos — editar antes da sessão</summary><label for="cb-allowed">Um host por linha; *. opcional no início. Sem IPs, protocolos ou caminhos.</label><textarea id="cb-allowed" rows="7" spellcheck="false"></textarea><button id="cb-save-allowed">Guardar lista</button><button id="cb-reset-allowed">Repor predefinições</button></details>
+    <details id="cb-sync"><summary>Sincronização — <span id="cb-sync-summary">desligada</span></summary>
+      <div id="cb-sync-status"></div>
+      <div id="cb-sync-form">
+        <label>URL da Realtime Database <input id="cb-sync-url" type="url" placeholder="https://…-default-rtdb.europe-west1.firebasedatabase.app" spellcheck="false"></label>
+        <label>Chave Web API <input id="cb-sync-key" type="text" spellcheck="false" autocomplete="off"></label>
+        <label>Email <input id="cb-sync-email" type="email" autocomplete="username"></label>
+        <label>Palavra-passe <input id="cb-sync-password" type="password" autocomplete="current-password"></label>
+        <button id="cb-sync-connect">Ligar</button>
+      </div>
+      <div id="cb-sync-actions" hidden><button id="cb-sync-now">Sincronizar agora</button><button id="cb-sync-disconnect">Desligar</button></div>
+      <small>Os ficheiros locais continuam a ser a cópia de trabalho e a cópia de segurança (pasta backups). A palavra-passe não é guardada. Em Só sites permitidos a sincronização fica em pausa e retoma quando a sessão termina.</small>
+    </details>
     <details><summary>Sessões e violações recentes</summary><pre id="cb-history"></pre></details>
     <small>Bloqueio local de apoio, não infalível. Reinicia os navegadores após ativar e após terminar, para carregar/remover as políticas. Em Só sites permitidos, o acesso à Internet dos teus programas fica limitado à lista e à rede local; Google, Stack Overflow e YouTube não estão na lista inicial. Fechar esta janela mantém a monitorização em segundo plano. Sem captura de ecrã.</small>
   </div>
@@ -81,7 +94,7 @@ body{height:auto;min-height:100%;box-sizing:border-box;padding-bottom:var(--cp-p
     log.replaceChildren();
     const text = value => log.appendChild(document.createTextNode(value));
     for (const x of [...(current ? [current] : []), ...s.sessions.slice(-8).reverse()]) {
-      text(modes[x.mode] + ' · ' + (x.end ? reasons[x.end_reason] || 'sessão terminada' : 'em curso') + (x.broken ? ' · sessão quebrada — monitorização interrompida' : '') + '\nInício: ' + date(x.start) + '\nFim: ' + (x.end ? date(x.end) : '—') + '\nDuração: ' + duration(Math.max(0, (x.end || s.now) - x.start)) + '\n');
+      text((x.machine ? '[' + x.machine + '] ' : '') + modes[x.mode] + ' · ' + (x.end ? reasons[x.end_reason] || 'sessão terminada' : 'em curso') + (x.broken ? ' · sessão quebrada — monitorização interrompida' : '') + '\nInício: ' + date(x.start) + '\nFim: ' + (x.end ? date(x.end) : '—') + '\nDuração: ' + duration(Math.max(0, (x.end || s.now) - x.start)) + '\n');
       if (x.mode !== 'practice-ai') text('Rede: ' + strictnessNames[x.strictness || 'web'] + '\n');
       for (const event of x.lifecycle || []) text((event.event === 'background' ? 'Janela fechada; monitorização em segundo plano: ' : 'Aplicação reaberta/retomada: ') + date(event.time) + '\n');
       for (const v of x.violations) {
@@ -163,12 +176,26 @@ body{height:auto;min-height:100%;box-sizing:border-box;padding-bottom:var(--cp-p
         allowedLoaded = true;
       }
       history(s);
+      syncStatus(s.sync);
     } catch (error) { $('cb-error').textContent = String(error); }
+  }
+  function syncStatus(y) {
+    $('cb-sync').hidden = !y;
+    if (!y) return;
+    const state = !y.configured ? 'desligada' : y.paused ? 'em pausa até ao fim da sessão' : y.error ? 'com erro' : y.last_ok ? 'em dia' : 'a ligar…';
+    $('cb-sync-summary').textContent = state;
+    $('cb-sync-form').hidden = y.configured;
+    $('cb-sync-actions').hidden = !y.configured;
+    $('cb-sync-connect').disabled = y.paused;
+    $('cb-sync-now').disabled = y.paused;
+    $('cb-sync-status').textContent = !y.configured ? 'Dados só neste computador.' :
+      y.email + ' · ' + y.database + ' · este computador: ' + y.machine +
+      (y.last_ok ? ' · última sincronização: ' + date(y.last_ok) : '') + (y.error ? ' — ' + y.error : '') + (y.note ? ' — ' + y.note : '');
   }
   async function action(path, body) {
     $('cb-error').textContent = '';
     try {
-      const response = await fetch('/blocker/' + path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CP-Tools': '1'}, body: JSON.stringify(body)});
+      const response = await fetch((path.startsWith('sync/') ? '/' : '/blocker/') + path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CP-Tools': '1'}, body: JSON.stringify(body)});
       const data = await response.json();
       if (!response.ok) throw Error(data.error);
       if (path === 'allowed') { allowedLoaded = false; allowedDirty = false; }
@@ -179,6 +206,12 @@ body{height:auto;min-height:100%;box-sizing:border-box;padding-bottom:var(--cp-p
     rememberIdle();
     action('start', {mode: $('cb-mode').value, minutes: Number($('cb-min').value), strictness: $('cb-strictness').value});
   };
+  $('cb-sync-connect').onclick = async () => {
+    await action('sync/connect', {database_url: $('cb-sync-url').value, api_key: $('cb-sync-key').value, email: $('cb-sync-email').value, password: $('cb-sync-password').value});
+    $('cb-sync-password').value = '';
+  };
+  $('cb-sync-now').onclick = () => action('sync/now', {now: true});
+  $('cb-sync-disconnect').onclick = () => action('sync/disconnect', {disconnect: true});
   $('cb-save-allowed').onclick = () => action('allowed', {allowed: $('cb-allowed').value});
   $('cb-reset-allowed').onclick = () => action('allowed', {reset: true});
   $('cb-stop').onclick = () => {
