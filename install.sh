@@ -51,14 +51,14 @@ if ! as_user cmake -S "$APP_DIR" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Rel
     exit 1
 fi
 # Stop this folder's idle program so that the next launch starts the new one: the Python version
-# before this one (by its working folder or script path) and the one just rebuilt (by its executable).
+# before this one (by its working folder or script path) and any build in this folder (by its executable).
 for pid in $(pgrep -u "$INSTALL_USER" -f '^[^ ]*python[0-9.]*( -[^ ]+)* [^ ]*cp-coach\.py( |$)' || true); do
     if [[ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" == "$APP_DIR" ]] || tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | grep -Fxq "$APP_DIR/cp-coach.py"; then
         kill "$pid" 2>/dev/null || true
     fi
 done
 for pid in $(pgrep -u "$INSTALL_USER" -x 'cp-coach|cp-coach-monito' || true); do
-    if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == "$BUILD_DIR"/* ]]; then
+    if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == "$APP_DIR"/* ]]; then
         kill "$pid" 2>/dev/null || true
         # The monitor takes a moment to leave; a launch must not find it still there.
         for _ in {1..50}; do
