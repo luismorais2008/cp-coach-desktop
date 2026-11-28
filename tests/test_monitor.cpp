@@ -675,6 +675,32 @@ TEST_F(MonitorTest, SyncUploadsDownloadsAndMergesWithBackups) {
     EXPECT_EQ(again.machine_id().size(), 32u);
 }
 
+TEST_F(MonitorTest, FirstRunKeepsACopyOfTheDataAsFound) {
+    const std::string data = "{\"rev\": \"r0\", \"data\": {\"olá\": \"1\"}}\n";
+    write(env.root / "cp-tools-data.json", data);
+    write(env.root / "cp-coach-blocker.json", "{\"current\": null}");
+    fs::create_directories(env.root / "backups/.antes-do-cpp.parcial");  // left by a run cut short
+    write(env.root / "backups/.antes-do-cpp.parcial/cp-tools-data.json", "half");
+
+    EXPECT_TRUE(keep_first_run_copy(env.root));
+    const fs::path copy = env.root / "backups/antes-do-cpp";
+    EXPECT_EQ(read(copy / "cp-tools-data.json"), data);
+    EXPECT_EQ(read(copy / "cp-coach-blocker.json"), "{\"current\": null}");
+    EXPECT_EQ(fs::status(copy).permissions(), fs::perms::owner_all);
+    EXPECT_FALSE(fs::exists(env.root / "backups/.antes-do-cpp.parcial"));
+
+    // Only once: what the program wrote later is not what the copy is for.
+    write(env.root / "cp-tools-data.json", "changed");
+    EXPECT_FALSE(keep_first_run_copy(env.root));
+    EXPECT_EQ(read(copy / "cp-tools-data.json"), data);
+}
+
+TEST_F(MonitorTest, FirstRunWithoutDataCopiesNothing) {
+    EXPECT_FALSE(keep_first_run_copy(env.root));
+    EXPECT_FALSE(keep_first_run_copy(env.root));
+    EXPECT_TRUE(fs::is_empty(env.root / "backups/antes-do-cpp"));
+}
+
 TEST_F(MonitorTest, SyncKeepsOnlyTheLastBackups) {
     DataFile data(env.data_file());
     write(data.path(), data_text("r0", {{"n", "0"}}));
