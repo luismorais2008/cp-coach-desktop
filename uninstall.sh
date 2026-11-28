@@ -38,7 +38,7 @@ for path in Path('/proc').glob('[0-9]*/cmdline'):
                 elif not arg.startswith('-'):
                     script = arg
                     break
-        if Path(script).name == 'cp-coach.py':
+        if Path(script).name in ('cp-coach', 'cp-coach-monitor', 'cp-coach.py'):
             os.kill(int(path.parent.name), signal.SIGTERM)
     except (OSError, ValueError):
         pass

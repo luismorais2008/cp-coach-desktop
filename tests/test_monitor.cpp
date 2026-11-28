@@ -806,7 +806,6 @@ TEST(Proxy, FollowsTheEnvironment) {
 TEST_F(MonitorTest, HttpApiAnswersThePage) {
     write(env.root / "cp-tools.html", "<html><head><title>CP Tools</title></head><body>  cur = tab;\nx</body></html>");
     write(env.root / "cp-coach-panel.html", "<div id=panel></div>");
-    write(env.root / "cp-coach-downloads.js", "bridge()");
     DataFile data(env.data_file());
     Blocker blocker(env);
     Sync sync(data, &blocker, env.config, endpoints());
@@ -819,7 +818,7 @@ TEST_F(MonitorTest, HttpApiAnswersThePage) {
 
     EXPECT_EQ(request("GET", "/").body, "<html><head><title>CP Coach — CP Tools</title></head><body>  cur = tab;\n  show(tab);\nx<div id=panel></div></body></html>");
     EXPECT_EQ(request("GET", "/").content_type, "text/html; charset=utf-8");
-    EXPECT_NE(request("GET", "/cp-tools.html?desktop=1").body.find("<script>bridge()</script></head>"), std::string::npos);
+    EXPECT_EQ(request("GET", "/cp-tools.html?desktop=1").body, request("GET", "/").body);
     EXPECT_EQ(request("GET", "/nothing").status, 404);
     EXPECT_EQ(request("GET", "/", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "127.0.0.1:1").status, 200);

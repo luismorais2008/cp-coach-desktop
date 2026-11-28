@@ -44,7 +44,7 @@ private:
     Response get(const Request& request);
     Response put(const Request& request);
     Response post(const Request& request);
-    std::string page(bool desktop) const;
+    std::string page() const;
 
     struct Server;
     std::filesystem::path root_;

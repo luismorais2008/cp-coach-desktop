@@ -43,8 +43,10 @@ if ! as_user cmake -S "$APP_DIR" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Rel
     exit 1
 fi
 # The version before this one ran on Python; an idle monitor of it may still be around.
-pkill -u "$INSTALL_USER" -f '(^|/)cp-coach\.py( |$)' 2>/dev/null || true
-pkill -u "$INSTALL_USER" -x cp-coach-monitor 2>/dev/null || true
+pkill -u "$INSTALL_USER" -f '^[^ ]*python[0-9.]*( -[^ ]+)* [^ ]*cp-coach\.py( |$)' 2>/dev/null || true
+# Process names are cut to 15 characters.
+pkill -u "$INSTALL_USER" -x cp-coach 2>/dev/null || true
+pkill -u "$INSTALL_USER" -x cp-coach-monito 2>/dev/null || true
 if ! command -v visudo >/dev/null; then
     echo 'visudo não encontrado. Instale sudo antes de configurar o bloqueador.' >&2
     exit 1

@@ -103,8 +103,9 @@ opens a "Guardar como" dialog (up to 32 MiB per download).
 
 ## Requirements
 
-- Linux with Python 3. The installer targets Ubuntu/Debian; tested on Ubuntu 22.04 (24.04 is untested).
-- Native window: pywebview 6.2.1, PyGObject/GTK and WebKit2GTK.
+- Linux. The installer targets Ubuntu/Debian; tested on Ubuntu 22.04 (newer releases are untested).
+- To build: a C++20 compiler, CMake, Ninja, nlohmann/json, cpp-httplib, OpenSSL and SQLite.
+- Native window: Qt 6 with Qt WebEngine. Without it the app opens in your browser.
 - AI block: a normal user account with `sudo` (or `pkexec`) access, and nftables for the strict mode.
 
 ## Install
@@ -118,27 +119,34 @@ cd cp-coach-desktop
 
 Run it as your normal user, not as root. On Ubuntu/Debian the installer:
 
-- installs the missing packages (`python3-gi`, `python3-pip`, `nftables`, `wmctrl`, WebKit2GTK) and
-  pywebview 6.2.1 (`pip --user`, no Qt);
+- installs the missing packages (compiler, CMake, the libraries above, Qt 6 WebEngine, `nftables`,
+  `wmctrl`);
+- compiles the program into `build-release/` (a few minutes the first time);
 - adds a "CP Coach" menu entry, icons, and an autostart entry that resumes monitoring at login
   only if a session is still active;
 - installs a root-owned helper at `/usr/local/lib/cp-coach/cp-coach-hosts-helper`;
 - adds a sudo rule (`/etc/sudoers.d/cp-coach`) limited to that helper's fixed verbs.
 
-On other distributions, install Python, pywebview 6.2.1 and GTK/WebKit yourself.
+On other distributions, install the build requirements yourself before running it.
 
-Installing is optional: without it the app still runs (in your browser if there is no
-working native window), but the AI network block is unavailable.
+Installing is optional: you can build the program yourself (see [Source code](#source-code)) and
+run `build/cp-coach`, but without the installer the AI network block is unavailable.
+
+The installer refuses to run while a session is in progress.
 
 To update: end the session, close the app, wait about a minute, replace the program files with
 the new version (keep `cp-tools-data.json` and `cp-coach-blocker.json`) and run `./install.sh` again.
+
+Coming from the Python version: the data files are the same and stay where they are. The first
+time the C++ program runs it copies both, as it found them, to `backups/antes-do-cpp/`, and
+does not start if it cannot make that copy.
 
 ## Run
 
 Open **CP Coach** from the menu, or:
 
 ```sh
-python3 cp-coach.py
+build-release/cp-coach
 ```
 
 | Option | Effect |
@@ -146,11 +154,11 @@ python3 cp-coach.py
 | `--browser` | Open in your browser instead of a native window. |
 | `--serve-only` | Only start the local server; the address is printed in the terminal. |
 | `--port N` | Use port `N` for the local server (default: a free port). |
+| `--root DIR` | Use `DIR` as the app folder (the page and the data files). |
 
 Only one window runs per user: launching the app again raises the existing window.
 
-The training tools also work without CP Coach: `python3 cp-tools-server.py` serves
-`cp-tools.html` on `http://localhost:8765` with the same data file, but without the AI block.
+`--serve-only --port 8765` gives the training tools at a fixed address for any browser.
 
 ## Data and sync
 
@@ -209,8 +217,7 @@ How it behaves:
   database URL, the Web API key and a refresh token. **Desligar** removes the key, the email and
   the token from it, and leaves both the local files and the database untouched.
 
-Sync only runs under `cp-coach.py`, not under `cp-tools-server.py` alone. Don't combine it with
-Syncthing on the same folder.
+Don't combine sync with Syncthing on the same folder.
 
 Without sync, nothing is sent to third parties. The app only talks to Codeforces (public API), to
 the sites it proposes problems from and, with sync on, to your Firebase project.
@@ -339,20 +346,16 @@ puts it back while a restricted session is active).
 | File | Purpose |
 |---|---|
 | `cp-tools.html` | The training app (all six tabs). |
-| `cp-tools-server.py` | Minimal local server for `cp-tools.html` and the data file. |
-| `cp-coach.py` | Desktop launcher, local server, monitor and AI control. |
 | `cp-coach-panel.html` | The AI control panel injected into the page. |
-| `cp-coach-downloads.js` | Download bridge for the native "Guardar como" dialog. |
-| `cp-coach-hosts-helper` | Root helper for `/etc/hosts`, browser policies and the firewall. |
+| `src/`, `tests/`, `CMakeLists.txt` | The C++ program and its tests. |
 | `install.sh`, `uninstall.sh` | Installer and uninstaller. |
-| `cp_coach_sync.py` | Optional Firebase sync of the data file and the session history. |
-| `test_blocker.py`, `test_sync.py` | Unit tests: `python3 -m unittest test_blocker test_sync`. |
+| `android/` | The optional phone reader. |
 | `cp-coach.png`, `cp-coach.svg` | App icon. |
 
-## C++ migration (in progress)
+## Source code
 
-The Python backend is being rewritten in C++20. Until that is finished the app still runs on
-Python; the C++ code lives in `src/` and is only built and tested.
+The program is C++20 and builds three executables: `cp-coach` (the window), `cp-coach-monitor`
+(the background process) and `cp-coach-hosts-helper` (the root helper). To build with the tests:
 
 ```sh
 sudo apt install cmake ninja-build g++ nlohmann-json3-dev libgtest-dev \
@@ -363,33 +366,25 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-`src/helper/` is the root helper (`cp-coach-hosts-helper`): `helper.cpp` has the verbs, the other
-files one concern each (hosts file, browser policies, nftables, the session journal).
-`tests/helper-root-parity.sh build/cp-coach-hosts-helper` runs it and the Python helper as root
-through the same verbs and compares the results; it works on copies inside private namespaces,
-so the real system is not changed. The installed helper is still the Python one.
+`build/cp-coach` then opens the app on the repository folder.
 
-`src/monitor/` is the background process (`cp-coach-monitor --root <app folder> [--port N]`),
-which will replace `cp-coach.py --monitor`: `processes` reads `/proc`, `history` the browsers'
-SQLite files, `watcher` waits for changes to the block, `blocker` is the session itself, `firebase`
-and `sync` the optional sync, `http_api` the local server the page talks to, and `main` ties them
-together. `environment` holds everything the rest reaches the system through (paths, clock, root
-helper), which is what the tests replace. To compare it with the Python monitor over HTTP:
+`src/core/` has no system access: the lists of AI hosts (`domains`), the rules that decide
+whether an address or a process is AI (`url`, `agents`) and the three-way merges of the sync
+(`merge`).
 
-```sh
-unshare -Ur --pid --fork --kill-child --mount-proc python3 tests/monitor-parity.py build/cp-coach-monitor
-```
+`src/helper/` is the root helper: `helper.cpp` has the verbs, the other files one concern each
+(hosts file, browser policies, nftables, the session journal).
 
-`src/app/` is the window (`cp-coach [--browser] [--serve-only] [--resume-only]`), which will
-replace the rest of `cp-coach.py`: `instance` keeps one window per user and lets a second launch
-bring it to the front, `monitor_client` finds or starts the monitor, `window` is the Qt WebEngine
-window (close confirmation, save dialog for exports) and `browser` the fallback when no Qt window
-can be shown. Without the Qt packages only the browser fallback is built. From the build folder,
-`build/cp-coach` opens the app on the repository folder with the C++ monitor.
+`src/monitor/` is the background process (`cp-coach-monitor --root <app folder> [--port N]`):
+`processes` reads `/proc`, `history` the browsers' SQLite files, `watcher` waits for changes to
+the block, `blocker` is the session itself, `firebase` and `sync` the optional sync, `http_api`
+the local server the page talks to, and `main` ties them together. `environment` holds everything
+the rest reaches the system through (paths, clock, root helper), which is what the tests replace.
 
-The installed app does not use the C++ window or monitor yet.
+`src/app/` is the window: `instance` keeps one window per user and lets a second launch bring it
+to the front, `monitor_client` finds or starts the monitor, `window` is the Qt WebEngine window
+(close confirmation, save dialog for exports) and `browser` the fallback when no Qt window can be
+shown. Without the Qt packages only the browser fallback is built.
 
-`src/core/` so far: the lists of AI hosts (`domains`), the rules that decide whether an address
-or a process is AI (`url`, `agents`) and the three-way merges of the sync (`merge`).
-`tests/parity.py` (run by `ctest`) feeds the same inputs to the Python and the C++ functions
-and compares the answers.
+`uninstall.sh` uses the system's `python3` for its recovery steps, so that it can undo the block
+even when the helper is missing or damaged.
