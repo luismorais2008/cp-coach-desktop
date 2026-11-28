@@ -22,6 +22,18 @@ BACKUPS_KEPT = 14
 MISSING = object()
 
 
+def write_private(path, text):
+    """Atomic write of a file that is never readable by other users, whatever the umask."""
+    path = Path(path)
+    temporary = path.with_name(path.name + '.tmp')
+    temporary.unlink(missing_ok=True)
+    with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as target:
+        target.write(text)
+        target.flush()
+        os.fsync(target.fileno())
+    os.replace(temporary, path)
+
+
 def dumps(value):
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'))
 
@@ -251,11 +263,8 @@ class Sync:
         return all(self.config.get(key) for key in ('database_url', 'api_key', 'email', 'uid', 'refresh_token'))
 
     def save_config(self):
-        self.config_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.config_path.with_suffix('.tmp')
-        temporary.write_text(json.dumps(self.config, indent=2))
-        temporary.chmod(0o600)
-        os.replace(temporary, self.config_path)
+        self.config_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        write_private(self.config_path, json.dumps(self.config, indent=2))
 
     def paused(self):
         current = self.blocker.state.get('current') if self.blocker else None
@@ -336,9 +345,7 @@ class Sync:
             return
         folder = self.data_path.parent / 'backups'
         folder.mkdir(exist_ok=True)
-        target = folder / ('cp-tools-data-%s.json' % time.strftime('%Y%m%d-%H%M%S'))
-        target.write_text(text)
-        target.chmod(0o600)
+        write_private(folder / ('cp-tools-data-%s.json' % time.strftime('%Y%m%d-%H%M%S')), text)
         for old in sorted(folder.glob('cp-tools-data-*.json'))[:-BACKUPS_KEPT]:
             old.unlink(missing_ok=True)
 
@@ -359,8 +366,7 @@ class Sync:
 
     def agreed(self, text):
         self.config['data_rev'] = file_rev(text)
-        self.base_path.write_text(text)
-        self.base_path.chmod(0o600)
+        write_private(self.base_path, text)
 
     def base(self):
         try:
