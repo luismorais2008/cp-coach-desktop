@@ -11,6 +11,8 @@
 namespace cpcoach {
 namespace {
 
+constexpr int kMaxPostBody = 32768;
+
 std::string read_page_file(const std::filesystem::path& path) {
     auto text = helper::read_file(path);
     if (!text) throw std::runtime_error(path.string() + ": ficheiro em falta");
@@ -52,6 +54,20 @@ HttpApi::HttpApi(std::filesystem::path root, DataFile& data, Blocker& blocker, S
         out.set_header("Cache-Control", "no-store");
         if (response.status != 204) out.set_content(response.body, response.content_type.c_str());
     };
+    // A POST is a small JSON object: refuse a larger one before its body is read.
+    server_->http.set_pre_routing_handler([](const httplib::Request& request, httplib::Response& response) {
+        if (request.method != "POST") return httplib::Server::HandlerResponse::Unhandled;
+        const std::string length = request.get_header_value("Content-Length");
+        if (!length.empty() && length.size() <= 5 && std::ranges::all_of(length, [](unsigned char c) { return std::isdigit(c); }) &&
+            std::stoi(length) <= kMaxPostBody)
+            return httplib::Server::HandlerResponse::Unhandled;
+        response.status = 400;
+        response.set_header("X-CP-Tools", "1");
+        response.set_header("Cache-Control", "no-store");
+        response.set_header("Connection", "close");
+        response.set_content(R"({"error":"Pedido inválido."})", "application/json");
+        return httplib::Server::HandlerResponse::Handled;
+    });
     server_->http.Get(".*", adapt);
     server_->http.Put(".*", adapt);
     server_->http.Post(".*", adapt);
@@ -131,7 +147,7 @@ HttpApi::Response HttpApi::put(const Request& request) {
 HttpApi::Response HttpApi::post(const Request& request) {
     if (!request.marked) return {403, "{}"};
     try {
-        if (request.body.empty() || request.body.size() > 32768) throw UserError("Pedido inválido.");
+        if (request.body.empty() || request.body.size() > static_cast<std::size_t>(kMaxPostBody)) throw UserError("Pedido inválido.");
         const auto parsed = parse_json(request.body);
         if (!parsed) throw UserError("Pedido inválido: não é JSON.");
         if (!parsed->is_object()) throw UserError("Esperado um objeto JSON.");
