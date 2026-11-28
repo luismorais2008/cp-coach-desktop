@@ -21,6 +21,7 @@ for path in (state_path, journal_path):
             if info.st_uid != 0 or info.st_mode & 0o022 or stat.S_ISLNK(info.st_mode):
                 raise RuntimeError('Estado de emergência inseguro: ' + str(item))
 uid = int(sys.argv[1])
+stopping = []
 for path in Path('/proc').glob('[0-9]*/cmdline'):
     try:
         if path.stat().st_uid != uid:
@@ -40,7 +41,22 @@ for path in Path('/proc').glob('[0-9]*/cmdline'):
                     break
         if Path(script).name in ('cp-coach', 'cp-coach-monitor', 'cp-coach.py'):
             os.kill(int(path.parent.name), signal.SIGTERM)
+            stopping.append(path.parent)
     except (OSError, ValueError):
+        pass
+# A monitor still running could put the block back while it is being removed.
+def running(process):
+    try:
+        return process.stat().st_uid == uid and (process / 'stat').read_text().rsplit(')', 1)[1].split()[0] != 'Z'
+    except (OSError, IndexError):
+        return False
+limit = time.monotonic() + 5
+while any(map(running, stopping)) and time.monotonic() < limit:
+    time.sleep(0.1)
+for process in filter(running, stopping):
+    try:
+        os.kill(int(process.name), signal.SIGKILL)
+    except OSError:
         pass
 fd = os.open('/run/cp-coach-hosts.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
 with os.fdopen(fd, 'r+') as lock:
