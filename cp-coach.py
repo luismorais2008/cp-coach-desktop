@@ -623,6 +623,7 @@ class Blocker:
         session['history_rescans'] = [end + 15, end + 60] if session['mode'] != 'practice-ai' else []
         if self.sync:
             session.setdefault('machine', self.sync.machine)
+            session.setdefault('machine_id', self.sync.machine_id)
         self.state['sessions'].append(session)
         self.state['current'] = None
         self.pending_processes.clear()

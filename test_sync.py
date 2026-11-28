@@ -299,6 +299,12 @@ class SyncTests(unittest.TestCase):
         self.a.tick()
         for machine in (self.a, self.b):
             self.assertEqual(len(machine.blocker.state['sessions'][1]['violations']), 1)
+        self.b.machine = 'a'  # same hostname: ownership still goes by the random machine id
+        self.b.blocker.state['sessions'][1]['violations'] = []
+        self.b.tick()
+        self.a.tick()
+        self.assertEqual(len(self.a.blocker.state['sessions'][1]['violations']), 1)
+        self.assertEqual(self.b.blocker.state['sessions'][1]['history_rescans'], [])
         before, saves = len(FakeFirebase.requests), self.a.blocker.saves
         self.a.tick()
         self.assertFalse([request for request in FakeFirebase.requests[before:] if request[0] == 'PUT'])

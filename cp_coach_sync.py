@@ -136,20 +136,20 @@ def merge_files(base_text, ours_text, theirs_text):
     return text, conflicts[0]
 
 
-def merge_sessions(local, cloud, machine):
+def merge_sessions(local, cloud, machine, machine_id):
     """Union by session id. The copy from the computer that ran the session wins."""
     cloud_ids = {session.get('id') for session in cloud}
     merged = {}
     for session in cloud:
         session = dict(session)
-        if session.get('machine') != machine:
+        if session.get('machine_id') != machine_id:
             session['history_rescans'] = []  # only the computer that ran it reads its browser history
         merged[session.get('id')] = session
     for session in local:
         ident = session.get('id')
-        if ident not in cloud_ids and not session.get('machine'):
-            session = dict(session, machine=machine)
-        if ident not in merged or session.get('machine') == machine:
+        if ident not in cloud_ids and not session.get('machine_id'):
+            session = dict(session, machine=session.get('machine') or machine, machine_id=machine_id)
+        if ident not in merged or session.get('machine_id') == machine_id:
             merged[ident] = session
     return sorted(merged.values(), key=lambda session: session.get('start') or 0)
 
@@ -258,6 +258,16 @@ class Sync:
             pass
         self.machine = self.config.get('machine') or socket.gethostname() or 'computador'
         self.firebase = Firebase(self.config) if self.configured() else None
+        # ownership of a session goes by this random id, not by the hostname, which two computers can share
+        identity = self.config_path.with_name('machine-id')
+        try:
+            self.machine_id = identity.read_text().strip()
+        except OSError:
+            self.machine_id = ''
+        if not self.machine_id:
+            self.machine_id = uuid.uuid4().hex
+            identity.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            write_private(identity, self.machine_id)
 
     def configured(self):
         return all(self.config.get(key) for key in ('database_url', 'api_key', 'email', 'uid', 'refresh_token'))
@@ -430,10 +440,10 @@ class Sync:
         cloud_list = json.loads(cloud['text']) if isinstance(cloud, dict) and cloud.get('text') else []
         if not isinstance(cloud_list, list):
             raise SyncError('O registo de sessões na base de dados não é válido; nada foi alterado.')
-        merged = merge_sessions(local, cloud_list, self.machine)
+        merged = merge_sessions(local, cloud_list, self.machine, self.machine_id)
         if dumps(merged) != dumps(local):
             with self.blocker.lock:
-                merged = merge_sessions(self.blocker.state['sessions'], cloud_list, self.machine)
+                merged = merge_sessions(self.blocker.state['sessions'], cloud_list, self.machine, self.machine_id)
                 self.blocker.state['sessions'] = merged
                 self.blocker.save()
         if dumps(merged) != dumps(cloud_list) or cloud is None:
