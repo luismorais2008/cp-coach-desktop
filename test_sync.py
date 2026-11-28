@@ -346,6 +346,14 @@ class SyncTests(unittest.TestCase):
         self.b.connect(self.base, 'key', 'me@example.com', 'right')
         self.assertEqual(data_of(self.cloud()['text'])['journal'], [{'ts': 3}, {'ts': 2}])
 
+    def test_unwritable_config_folder_does_not_stop_startup(self):
+        with patch.object(sync, 'write_private', side_effect=PermissionError('só de leitura')):
+            fresh = self.computer('d', connect=False)
+            self.assertTrue(fresh.machine_id)
+            with self.assertRaisesRegex(ValueError, 'guardar a configuração'):
+                fresh.connect(self.base, 'key', 'me@example.com', 'right')
+        self.assertFalse(fresh.configured())
+
     def test_expired_login_is_reported(self):
         self.a.config['refresh_token'] = 'revoked'
         self.a.firebase.id_token = None

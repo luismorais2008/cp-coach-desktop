@@ -266,8 +266,11 @@ class Sync:
             self.machine_id = ''
         if not self.machine_id:
             self.machine_id = uuid.uuid4().hex
-            identity.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            write_private(identity, self.machine_id)
+            try:
+                identity.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                write_private(identity, self.machine_id)
+            except OSError:
+                pass  # the app must still start; connecting reports the unwritable folder
 
     def configured(self):
         return all(self.config.get(key) for key in ('database_url', 'api_key', 'email', 'uid', 'refresh_token'))
@@ -300,8 +303,14 @@ class Sync:
             same = all(self.config.get(key) == config[key] for key in ('database_url', 'uid'))
             if not same:  # same account as before keeps the merge base, so deletions made meanwhile still merge as deletions
                 self.base_path.unlink(missing_ok=True)
-            self.config, self.firebase = config, firebase
-            self.save_config()
+            previous = self.config
+            self.config = config
+            try:
+                self.save_config()
+            except OSError as error:
+                self.config = previous
+                raise ValueError('Não foi possível guardar a configuração: %s' % error)
+            self.firebase = firebase
             self.error = self.note = ''
         self.tick()
 
@@ -343,7 +352,10 @@ class Sync:
             if not errors:
                 self.last_ok = time.time()
             if dumps(self.config) != before:
-                self.save_config()
+                try:
+                    self.save_config()
+                except OSError as error:
+                    self.error = 'Não foi possível guardar a configuração: %s' % error
 
     # ---- training data (cp-tools-data.json) ----
 
