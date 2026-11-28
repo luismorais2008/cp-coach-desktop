@@ -22,15 +22,23 @@ if grep -Eqs '"current"[[:space:]]*:[[:space:]]*\{' "$APP_DIR/cp-coach-blocker.j
 fi
 if command -v apt-get >/dev/null; then
     if sudo apt-get update; then
-        MISSING=()
-        for package in cmake ninja-build g++ nlohmann-json3-dev libsqlite3-dev libssl-dev libcpp-httplib-dev \
-            qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools libqt6webenginecore6-bin libgl1-mesa-dev nftables wmctrl; do
-            if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" != 'install ok installed' ]]; then
-                MISSING+=("$package")
-            fi
-        done
-        if ((${#MISSING[@]})); then
-            sudo apt-get install -y --no-install-recommends "${MISSING[@]}" || echo 'Nem todos os pacotes foram instalados; sem Qt WebEngine será usado o navegador.' >&2
+        missing() {
+            local package
+            MISSING=()
+            for package in "$@"; do
+                if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" != 'install ok installed' ]]; then
+                    MISSING+=("$package")
+                fi
+            done
+            ((${#MISSING[@]}))
+        }
+        # python3 is only for uninstall.sh's recovery steps.
+        if missing cmake ninja-build g++ nlohmann-json3-dev libsqlite3-dev libssl-dev libcpp-httplib-dev nftables wmctrl python3; then
+            sudo apt-get install -y --no-install-recommends "${MISSING[@]}" || echo 'Nem todos os pacotes foram instalados; a continuar.' >&2
+        fi
+        # Apart, so that a release without these still gets the rest and opens in the browser.
+        if missing qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools libqt6webenginecore6-bin libgl1-mesa-dev; then
+            sudo apt-get install -y --no-install-recommends "${MISSING[@]}" || echo 'Qt WebEngine não foi instalado; o CP Coach abrirá no navegador.' >&2
         fi
     else
         echo 'Não foi possível atualizar o apt; a continuar com as dependências existentes.' >&2
@@ -42,11 +50,23 @@ if ! as_user cmake -S "$APP_DIR" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Rel
     echo 'Falha ao compilar o CP Coach; nada foi instalado. Veja os erros acima.' >&2
     exit 1
 fi
-# The version before this one ran on Python; an idle monitor of it may still be around.
-pkill -u "$INSTALL_USER" -f '^[^ ]*python[0-9.]*( -[^ ]+)* [^ ]*cp-coach\.py( |$)' 2>/dev/null || true
-# Process names are cut to 15 characters.
-pkill -u "$INSTALL_USER" -x cp-coach 2>/dev/null || true
-pkill -u "$INSTALL_USER" -x cp-coach-monito 2>/dev/null || true
+# Stop this folder's idle program so that the next launch starts the new one: the Python version
+# before this one (by its working folder or script path) and the one just rebuilt (by its executable).
+for pid in $(pgrep -u "$INSTALL_USER" -f '^[^ ]*python[0-9.]*( -[^ ]+)* [^ ]*cp-coach\.py( |$)' || true); do
+    if [[ "$(readlink "/proc/$pid/cwd" 2>/dev/null)" == "$APP_DIR" ]] || tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | grep -Fxq "$APP_DIR/cp-coach.py"; then
+        kill "$pid" 2>/dev/null || true
+    fi
+done
+for pid in $(pgrep -u "$INSTALL_USER" -x 'cp-coach|cp-coach-monito' || true); do
+    if [[ "$(readlink "/proc/$pid/exe" 2>/dev/null)" == "$BUILD_DIR"/* ]]; then
+        kill "$pid" 2>/dev/null || true
+        # The monitor takes a moment to leave; a launch must not find it still there.
+        for _ in {1..50}; do
+            [[ -e "/proc/$pid" ]] || break
+            sleep 0.1
+        done
+    fi
+done
 if ! command -v visudo >/dev/null; then
     echo 'visudo não encontrado. Instale sudo antes de configurar o bloqueador.' >&2
     exit 1

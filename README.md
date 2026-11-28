@@ -158,7 +158,8 @@ build-release/cp-coach
 
 Only one window runs per user: launching the app again raises the existing window.
 
-`--serve-only --port 8765` gives the training tools at a fixed address for any browser.
+`--port` only takes effect when the background monitor is not already running; otherwise the
+running one is used at its own address, which is printed.
 
 ## Data and sync
 
