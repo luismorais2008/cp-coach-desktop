@@ -46,7 +46,11 @@ private:
 // Profile folders named by the Path= and Default= keys of profiles.ini or installs.ini.
 std::vector<fs::path> ini_profiles(const fs::path& file, const fs::path& home) {
     std::vector<fs::path> profiles;
-    const auto text = helper::read_file(file);
+    std::optional<std::string> text;
+    try {
+        text = helper::read_file(file);
+    } catch (const std::system_error&) {  // unreadable: as if it were not there, the other profiles are still found
+    }
     if (!text) return profiles;
     std::string path, fallback;
     const auto flush = [&] {

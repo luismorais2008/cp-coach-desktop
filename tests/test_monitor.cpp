@@ -507,9 +507,12 @@ TEST_F(MonitorTest, UnreadableProfileFolderDoesNotKeepASessionFromEnding) {
     Blocker blocker(env);
     blocker.start("practice-no-ai", 60, "web");
     fs::create_directories(env.home / ".mozilla/firefox");
+    fs::create_directories(env.home / ".config/chromium/Default");
+    std::ofstream(env.home / ".config/chromium/Default/History") << "";
     fs::permissions(env.home / ".mozilla/firefox", fs::perms::none);
     blocker.stop("");
     fs::permissions(env.home / ".mozilla/firefox", fs::perms::owner_all);
+    EXPECT_EQ(saved()["sessions"][0]["history_sources"].size(), 1u);  // the other browser is still found
     EXPECT_EQ(saved()["current"], nullptr);
     EXPECT_EQ(saved()["sessions"].size(), 1u);
     EXPECT_FALSE(blocked());
