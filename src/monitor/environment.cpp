@@ -1,6 +1,7 @@
 #include "monitor/environment.hpp"
 
 #include "core/text.hpp"
+#include "monitor/paths.hpp"
 
 #include <pwd.h>
 #include <unistd.h>
@@ -51,9 +52,7 @@ std::unique_ptr<ChildProcess> InstalledHelper::watch() {
 Environment user_environment(fs::path root) {
     Environment environment;
     environment.root = std::move(root);
-    const char* home = std::getenv("HOME");
-    if (const passwd* user = (home && *home) ? nullptr : ::getpwuid(::getuid())) home = user->pw_dir;
-    environment.home = home ? home : "/";
+    environment.home = home_directory();
     const char* config = std::getenv("XDG_CONFIG_HOME");
     environment.config = (config && *config ? fs::path(config) : environment.home / ".config") / "cp-coach";
     return environment;
