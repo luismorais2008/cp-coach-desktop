@@ -7,8 +7,6 @@
 #include <unistd.h>
 
 #include <cerrno>
-#include <fstream>
-#include <sstream>
 #include <system_error>
 #include <vector>
 
@@ -101,15 +99,20 @@ void trusted_write(const System& system, const fs::path& path, std::string_view 
 }
 
 std::optional<std::string> read_file(const fs::path& path) {
-    std::ifstream file(path, std::ios::binary);
+    const Fd file(::open(path.c_str(), O_RDONLY | O_CLOEXEC));
     if (!file) {
         if (errno == ENOENT) return std::nullopt;
         throw os_error("open " + path.string());
     }
-    std::ostringstream contents;
-    contents << file.rdbuf();
-    if (file.bad()) throw os_error("read " + path.string());
-    return std::move(contents).str();
+    std::string contents;
+    char buffer[65536];
+    for (;;) {
+        const ssize_t count = ::read(file.get(), buffer, sizeof buffer);
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) throw os_error("read " + path.string());  // never hand back part of a file
+        if (count == 0) return contents;
+        contents.append(buffer, static_cast<std::size_t>(count));
+    }
 }
 
 std::optional<Json> read_trusted_json(const System& system, const fs::path& path) {
