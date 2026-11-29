@@ -31,4 +31,9 @@ private:
 // Atomic write of a file only its owner can read, whatever the umask.
 void write_private(const std::filesystem::path& path, std::string_view contents);
 
+// The first time this program runs in an app folder it copies the two data
+// files, as it found them, to backups/antes-do-cpp/. Later runs leave that
+// copy alone. Returns whether a copy was made now.
+bool keep_first_run_copy(const std::filesystem::path& root);
+
 }  // namespace cpcoach

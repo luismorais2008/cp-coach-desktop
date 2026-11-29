@@ -39,4 +39,23 @@ void write_private(const std::filesystem::path& path, std::string_view contents)
     helper::atomic_write(path, contents, {0600, ::getuid(), ::getgid()});
 }
 
+bool keep_first_run_copy(const std::filesystem::path& root) {
+    namespace fs = std::filesystem;
+    const fs::path folder = root / "backups" / "antes-do-cpp";
+    if (fs::exists(folder)) return false;
+    // Filled under another name and renamed, so that a copy cut short is not taken for a whole one.
+    const fs::path partial = root / "backups" / ".antes-do-cpp.parcial";
+    fs::remove_all(partial);
+    fs::create_directories(partial);
+    fs::permissions(partial, fs::perms::owner_all);
+    bool copied = false;
+    for (const char* name : {"cp-tools-data.json", "cp-coach-blocker.json"}) {
+        if (!fs::is_regular_file(root / name)) continue;
+        fs::copy_file(root / name, partial / name);
+        copied = true;
+    }
+    fs::rename(partial, folder);
+    return copied;
+}
+
 }  // namespace cpcoach

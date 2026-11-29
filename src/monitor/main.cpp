@@ -78,6 +78,11 @@ int run(const Options& options) {
     if (!lock) throw std::system_error(errno, std::generic_category(), "lock");
     if (::flock(lock.get(), LOCK_EX | LOCK_NB) != 0) return 0;  // already running
 
+    try {
+        if (keep_first_run_copy(options.root)) std::cout << "Cópia dos dados em backups/antes-do-cpp" << std::endl;
+    } catch (const fs::filesystem_error& error) {
+        throw std::runtime_error(std::string("Não foi possível guardar a cópia inicial dos dados; nada foi alterado: ") + error.what());
+    }
     DataFile data(environment.data_file());
     Blocker blocker(environment);
     Sync sync(data, &blocker, environment.config);

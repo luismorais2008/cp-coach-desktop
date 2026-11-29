@@ -102,14 +102,10 @@ HttpApi::Response HttpApi::handle(const Request& request) {
     return {404, "{}"};
 }
 
-std::string HttpApi::page(bool desktop) const {
+std::string HttpApi::page() const {
     std::string page = read_page_file(root_ / "cp-tools.html");
     replace_first(page, "<title>CP Tools</title>", "<title>CP Coach — CP Tools</title>");
     replace_first(page, "  cur = tab;\n", "  cur = tab;\n  show(tab);\n");
-    if (desktop) {
-        const std::string bridge = "<script>" + read_page_file(root_ / "cp-coach-downloads.js") + "</script></head>";
-        for (std::size_t at = 0; (at = page.find("</head>", at)) != std::string::npos; at += bridge.size()) page.replace(at, 7, bridge);
-    }
     const std::string panel = read_page_file(root_ / "cp-coach-panel.html") + "</body>";
     for (std::size_t at = 0; (at = page.find("</body>", at)) != std::string::npos; at += panel.size()) page.replace(at, 7, panel);
     return page;
@@ -124,7 +120,7 @@ HttpApi::Response HttpApi::get(const Request& request) {
         served_.insert(file_revision(*body));
         return {200, std::move(*body)};
     }
-    if (request.path == "/" || request.path == "/cp-tools.html") return {200, page(request.query == "desktop=1"), "text/html; charset=utf-8"};
+    if (request.path == "/" || request.path == "/cp-tools.html") return {200, page(), "text/html; charset=utf-8"};
     return {404, "{}"};
 }
 
