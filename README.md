@@ -61,6 +61,10 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - Mark the result yourself (**Resolvi**, **Desisto**, **+1 WA**) or let it check your
   submissions on Codeforces.
 - **Filters:** contest type, contests from a given date or contest number, and Codeforces tags.
+- The problem or virtual contest in progress is saved with the rest of the data, so its timer keeps
+  running if you close the app and is shown again when you reopen it.
+- **Começar ou retomar um problema específico:** start the timer on a problem you name (`2249B` or
+  its address), with a difficulty and, optionally, the minutes you already spent on it.
 - A history table shows each problem, result, time and rating change.
 
 ### Diário e flashcards (journal and flashcards)
