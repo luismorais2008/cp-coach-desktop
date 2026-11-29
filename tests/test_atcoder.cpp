@@ -9,6 +9,9 @@ namespace {
 const char* kPage = R"(<div id="contest-table-daily"><table><tbody>
 <tr><td class="text-center"><a href='x'><time class='fixtime fixtime-full'>2020-01-01 21:00:00+0900</time></a></td>
 <td ><span title="Algorithm">A</span> <a href="/contests/abc001">Old</a></td><td class="text-center">01:40</td></tr></tbody></table></div>
+<div id="contest-table-action"><table><tbody>
+<tr><td class="text-center"><a href='x'><time class='fixtime fixtime-full'>2026-11-29 21:00:00+0900</time></a></td>
+<td ><span title="Algorithm">A</span> <a href="/contests/arc200">Running</a></td><td class="text-center">02:00</td></tr></tbody></table></div>
 <div id="contest-table-upcoming"><h3>Upcoming Contests</h3><table>
 <thead><tr><th>Start Time</th><th>Contest Name</th></tr></thead><tbody>
 			<tr>
@@ -37,9 +40,10 @@ const char* kPage = R"(<div id="contest-table-daily"><table><tbody>
 
 TEST(AtCoder, ReadsTheUpcomingAlgorithmContests) {
     const Json contests = atcoder_upcoming(kPage);
-    ASSERT_EQ(contests.size(), 2u);
-    EXPECT_EQ(contests[0], (Json{{"id", "abc487"}, {"name", "AtCoder Beginner Contest 487"}, {"t", 1796472000}, {"d", 6000}}));
-    EXPECT_EQ(contests[1], (Json{{"id", "agc080"}, {"name", "Q & A <Grand>"}, {"t", 1797168600}, {"d", 360300}}));
+    ASSERT_EQ(contests.size(), 3u);
+    EXPECT_EQ(contests[0], (Json{{"id", "arc200"}, {"name", "Running"}, {"t", 1795953600}, {"d", 7200}}));
+    EXPECT_EQ(contests[1], (Json{{"id", "abc487"}, {"name", "AtCoder Beginner Contest 487"}, {"t", 1796472000}, {"d", 6000}}));
+    EXPECT_EQ(contests[2], (Json{{"id", "agc080"}, {"name", "Q & A <Grand>"}, {"t", 1797168600}, {"d", 360300}}));
 }
 
 TEST(AtCoder, AnUnknownPageGivesNothing) {

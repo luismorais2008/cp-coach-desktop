@@ -562,7 +562,8 @@ TEST_F(MonitorTest, StateWrittenByThePythonVersionIsKeptAsItIs) {
   "allowed": [
     "codeforces.com"
   ],
-  "journal_seen": []
+  "journal_seen": [],
+  "allowed_rev": 1
 })";
     write(env.blocker_file(), python);
     Blocker blocker(env);
@@ -572,6 +573,19 @@ TEST_F(MonitorTest, StateWrittenByThePythonVersionIsKeptAsItIs) {
     write(env.blocker_file(), "{ not json");
     EXPECT_THROW(Blocker{env}, std::exception);  // never start over an unreadable history
     EXPECT_EQ(read(env.blocker_file()), "{ not json");
+}
+
+TEST_F(MonitorTest, SavedListThatAllowsAtCoderGetsAtCoderProblemsOnce) {
+    write(env.blocker_file(), R"({"allowed": ["atcoder.jp", "codeforces.com"]})");
+    {
+        Blocker blocker(env);
+        EXPECT_EQ(blocker.status()["allowed"], Json::array({"atcoder.jp", "codeforces.com", "kenkoooo.com"}));
+        blocker.set_allowed(Json::array({"atcoder.jp"}));  // taken out again by the user
+    }
+    EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"atcoder.jp"}));
+
+    write(env.blocker_file(), R"({"allowed": ["codeforces.com"]})");  // a list without AtCoder is left alone
+    EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"codeforces.com"}));
 }
 
 // ---- sync ----

@@ -47,12 +47,12 @@ std::string unescape(std::string_view text) {
 
 Json atcoder_upcoming(std::string_view html) {
     Json contests = Json::array();
-    const auto table = html.find("id=\"contest-table-upcoming\"");
-    if (table == std::string_view::npos) return contests;
-    const auto end = html.find("id=\"contest-table-", table + 1);
-    const std::string_view rows = html.substr(table, end == std::string_view::npos ? end : end - table);
-    {
-        const std::string_view row = rows;
+    // "action" holds the contests going on (not on the page when there is none), "upcoming" the ones to come
+    for (const std::string_view table_id : {"id=\"contest-table-action\"", "id=\"contest-table-upcoming\""}) {
+        const auto table = html.find(table_id);
+        if (table == std::string_view::npos) continue;
+        const auto end = html.find("id=\"contest-table-", table + 1);
+        const std::string_view row = html.substr(table, end == std::string_view::npos ? end : end - table);
         std::size_t at = 0;
         for (;;) {
             const auto row_start = row.find("<tr>", at);

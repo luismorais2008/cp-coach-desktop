@@ -26,6 +26,10 @@ and starts it as a timed Trainer problem. The estimate was fitted on 250 past ro
 estimates within 200 of the official rating on rounds left out of the fit) and corrects itself
 as official ratings come out.
 
+With your AtCoder user name set, the AtCoder rounds (ABC, ARC, AGC) you submitted in are listed
+the same way, with the estimated Codeforces rating described under CF Trainer, and count
+towards that day's CF Trainer goal like a Codeforces round.
+
 An official Codeforces round counts towards that day's CF Trainer goal, with its length and the
 problems you solved in it.
 
@@ -101,6 +105,16 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   running if you close the app and is shown again when you reopen it.
 - **Começar ou retomar um problema específico:** start the timer on a problem you name (`2249B` or
   its address), with a difficulty and, optionally, the minutes you already spent on it.
+- **AtCoder problems:** a share of the generated problems (10% by default, set in Definições; 0
+  turns it off) comes from AtCoder's ABC, ARC and AGC rounds. Each one is shown with an estimated
+  Codeforces rating ("≈1700"), and that estimate decides its difficulty card and the rating
+  change. The estimate is `690 + 0.78 × difficulty`, where the difficulty is the one published by
+  [AtCoder Problems](https://kenkoooo.com/atcoder/); it is a line through three reported
+  equivalences, was not validated, and can be off by a few hundred points. With your AtCoder user
+  name set, problems you already solved are left out and "verificar submissão" looks for your
+  submission through AtCoder Problems, which copies submissions from AtCoder with some delay.
+  Tag filters choose Codeforces problems only. If AtCoder Problems cannot be reached, the
+  problems come from Codeforces.
 - A history table shows each problem, result, time and rating change.
 
 ### Diário e flashcards (journal and flashcards)
@@ -133,7 +147,8 @@ Solved problems are imported under **Contas e importação**:
 
 ### Definições (settings)
 
-Your Codeforces handle (used by every tab; only public data is read, no password), default
+Your Codeforces handle (used by every tab; only public data is read, no password), your AtCoder
+user name and the share of CF Trainer problems taken from AtCoder, default
 daily technique minutes and flashcards, the recession threshold, the CF Trainer starting
 rating, yearly contests to pre-create (e.g. `MIUP, SWERC`), and the data file.
 Settings specific to one tool (review intervals, Trainer time limit, journal imports) live
@@ -321,18 +336,22 @@ Use **Só sites permitidos** for real contests. Every new session starts with it
 While the CP Coach window is open, a **Contest** session with **Só sites permitidos** starts
 without you asking, for the time the contest still has:
 
-- **A round you announced.** Início shows the next Codeforces round with a "Vou participar"
+- **A round you announced.** Início shows the next Codeforces round and the next AtCoder round
+  (ABC, ARC, AGC; read from AtCoder's contest page by the monitor), each with a "Vou participar"
   button. Press it and the session starts when the round does.
 - **Your first submission.** Without the button, the session starts when CP Coach sees your first
   submission in a running Codeforces round or virtual participation (it checks every 3 minutes).
-  Codeforces does not publish who is registered, so nothing can be seen before that.
+  Codeforces does not publish who is registered, so nothing can be seen before that. With your
+  AtCoder user name set, the same holds for a running AtCoder round, later still, because the
+  submission has to reach AtCoder Problems first.
 
 A contest that already had a contest session, started by you or by CP Coach, is left alone: if
-you end it early with `TERMINAR CONTEST`, it is not started again. If Codeforces postpones a
-round you announced, the announcement follows the new time. Contests on other sites are not detected; start those sessions yourself.
+you end it early with `TERMINAR CONTEST`, it is not started again. If a round you announced is
+postponed, the announcement follows the new time. Contests on sites other than Codeforces and
+AtCoder are not detected; start those sessions yourself.
 
 - **Allowed list:** edit it under "Sites permitidos" while no session is running, one host per
-  line (`*.` prefix allowed). It starts with Codeforces, AtCoder, CSES, CodeChef, Kattis, VJudge,
+  line (`*.` prefix allowed). It starts with Codeforces, AtCoder, AtCoder Problems (`kenkoooo.com`), CSES, CodeChef, Kattis, VJudge,
   LeetCode, USACO Guide, CP-Algorithms, cppreference, cplusplus.com and docs.python.org. Google,
   Stack Overflow and YouTube are not on it.
 - **Cost of the strict option:** anything running as your user (`pip`, `npm`, `git push`, editor
