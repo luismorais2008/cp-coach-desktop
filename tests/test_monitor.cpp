@@ -584,6 +584,14 @@ TEST_F(MonitorTest, SavedListThatAllowsAtCoderGetsAtCoderProblemsOnce) {
     }
     EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"atcoder.jp"}));
 
+    // the list stays sorted, as the helper reports it, and a full one (128 names) is left alone
+    write(env.blocker_file(), R"({"allowed": ["atcoder.jp", "vjudge.net"]})");
+    EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"atcoder.jp", "kenkoooo.com", "vjudge.net"}));
+    Json full = Json::array({"atcoder.jp"});
+    for (int i = 0; i < 127; ++i) full.push_back("h" + std::to_string(1000 + i) + ".example.org");
+    write(env.blocker_file(), dumps(Json{{"allowed", full}}));
+    EXPECT_EQ(Blocker(env).status()["allowed"], full);
+
     write(env.blocker_file(), R"({"allowed": ["codeforces.com"]})");  // a list without AtCoder is left alone
     EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"codeforces.com"}));
 }
