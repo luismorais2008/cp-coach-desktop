@@ -128,7 +128,7 @@ Json strict_status(const System& system, uid_t uid) {
     const auto state = strict_state(system);
     const bool ours = state && state->at("uid") == uid;
     const Firewall firewall(system);
-    const bool nft = ours && firewall.exists() && firewall.fingerprint() == state->at("fingerprint");
+    const bool nft = ours && firewall.exists() && state->at("fingerprint") == Json(firewall.fingerprint());
     const auto allowed = ours ? validate_allowed(state->at("allowed")) : std::vector<std::string>();
     const bool hosts = hosts_blocked(system);
     const bool policies = !allowed.empty() && policies_active(system, allowed);
@@ -172,8 +172,8 @@ void watch_firewall(const System& system, const Invocation& invocation, std::ost
 
 // ---- /etc/hosts ----
 
-// /etc/hosts as it is now. Read before anything is changed, so that a file
-// that cannot be rewritten stops the verb while the system is still untouched.
+// /etc/hosts as it is now. Read before anything is changed, so that a file that
+// cannot be rewritten stops a verb that applies a block while the system is still untouched.
 struct HostsFile {
     std::string contents;
     Ownership owner;
@@ -258,7 +258,18 @@ void run(const System& system, const Invocation& invocation, std::ostream& out) 
         return answer(strict_status(system, uid));
     }
 
-    const HostsFile hosts = open_hosts(system);
+    std::optional<HostsFile> opened;
+    try {
+        opened = open_hosts(system);
+    } catch (const UserError&) {
+        if (applying) throw;
+        // Ending a restriction: lift the firewall and the browser policies even though
+        // the hosts file is left alone, and still report that it could not be handled.
+        remove_firewall(system);
+        restore_policies(system);
+        throw;
+    }
+    const HostsFile& hosts = *opened;
     if (!strict) remove_firewall(system);
     const std::string noai = verb == "apply" ? noai_block(system) : std::string();
     if (applying)

@@ -215,7 +215,7 @@ TEST_F(MonitorTest, SessionTerminatesARunningAgentAndItsChildren) {
     // A real process tree, visible through a /proc that holds nothing else.
     const fs::path agent = root / "bin/claude";
     fs::create_directories(agent.parent_path());
-    fs::copy_file("/bin/sleep", agent);
+    fs::copy_file(CPCOACH_IDLE_BIN, agent);  // not /bin/sleep: it may be a multi-call binary that refuses another name
     const pid_t pid = ::fork();
     ASSERT_GE(pid, 0);
     if (pid == 0) {
