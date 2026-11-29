@@ -115,6 +115,10 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   submission through AtCoder Problems, which copies submissions from AtCoder with some delay.
   Tag filters choose Codeforces problems only. If AtCoder Problems cannot be reached, the
   problems come from Codeforces.
+- **Weak tags:** in about half of the generated sets, one of the three problems is taken from one
+  of your weakest tags (up to five, the ones Estatísticas lists first), never the same tag as the
+  previous time. Nothing marks which problem it is. With a tag filter of your own, or before
+  Início has read your Codeforces data, the choice is the ordinary one.
 - A history table shows each problem, result, time and rating change.
 
 ### Diário e flashcards (journal and flashcards)
@@ -142,6 +146,8 @@ Solved problems are imported under **Contas e importação**:
 - Weaknesses by Codeforces tag across your contests and your CF Trainer problems (there, solved
   means solved within the time limit).
 - Weekly goal completion over the last weeks, and your weekly reviews.
+- Months and years: hours of techniques and of problem solving, problems, simulations and
+  problems solved on Codeforces, for the last 12 months with activity and for every year.
 - The CF Trainer internal rating over time.
 - Contests: results of the contests you record (for example yearly MIUP or SWERC entries).
 
@@ -150,7 +156,8 @@ Solved problems are imported under **Contas e importação**:
 Your Codeforces handle (used by every tab; only public data is read, no password), your AtCoder
 user name and the share of CF Trainer problems taken from AtCoder, default
 daily technique minutes and flashcards, the recession threshold, the CF Trainer starting
-rating, yearly contests to pre-create (e.g. `MIUP, SWERC`), and the data file.
+rating, yearly contests to pre-create (e.g. `MIUP, SWERC`), the theme (dark or light, kept with
+your data), and the data file.
 Settings specific to one tool (review intervals, Trainer time limit, journal imports) live
 inside that tool.
 
