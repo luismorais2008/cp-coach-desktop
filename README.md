@@ -114,7 +114,8 @@ Solved problems are imported under **Contas e importação**:
 
 - Codeforces rating chart with **recessions** (drops of at least a configurable number of
   points from a peak) and periods you annotate to explain them.
-- Weaknesses by Codeforces tag across your contests.
+- Weaknesses by Codeforces tag across your contests and your CF Trainer problems (there, solved
+  means solved within the time limit).
 - Weekly goal completion over the last weeks, and your weekly reviews.
 - The CF Trainer internal rating over time.
 - Contests: results of the contests you record (for example yearly MIUP or SWERC entries).
