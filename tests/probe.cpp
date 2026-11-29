@@ -6,6 +6,10 @@
 #include "core/json.hpp"
 #include "core/merge.hpp"
 #include "core/url.hpp"
+#include "helper/allowed.hpp"
+#include "helper/firewall.hpp"
+#include "helper/hosts.hpp"
+#include "helper/policy.hpp"
 
 #include <iostream>
 #include <string>
@@ -44,6 +48,22 @@ Json answer(const std::string& fn, const Json& args) {
             return nullptr;
         }
     }
+    if (fn == "validate_allowed") {
+        try {
+            return validate_allowed(args.at(0));
+        } catch (const UserError& error) {
+            return Json{{"error", error.what()}};
+        }
+    }
+    if (fn == "browser_policy") {
+        std::optional<std::vector<std::string>> allowed;
+        if (!args.at(2).is_null()) allowed = validate_allowed(args.at(2));
+        return browser_policy(text(0) == "chrome" ? Browser::chrome : Browser::firefox, args.at(1), allowed).dump(2);
+    }
+    if (fn == "firewall_rules")
+        return helper::firewall_rules(args.at(0).get<uid_t>(), args.at(1).get<std::vector<std::string>>(), args.at(2).get<bool>());
+    if (fn == "without_block") return helper::without_block(text(0));
+    if (fn == "hosts_block") return helper::hosts_block();
     if (fn == "domains") {
         const auto list = [](const auto& items) {
             Json result = Json::array();

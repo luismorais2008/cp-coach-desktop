@@ -4,16 +4,18 @@ include(GoogleTest)
 add_executable(cpcoach-tests
     test_agents.cpp
     test_domains.cpp
+    test_helper.cpp
     test_merge.cpp
     test_url.cpp
 )
-target_link_libraries(cpcoach-tests PRIVATE cpcoach-core GTest::gtest_main)
+target_link_libraries(cpcoach-tests PRIVATE cpcoach-helper GTest::gtest_main)
+target_compile_definitions(cpcoach-tests PRIVATE CPCOACH_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
 gtest_discover_tests(cpcoach-tests)
 
 # While the Python implementation is still in the repository, the same inputs
 # are fed to both and the answers compared.
 add_executable(cpcoach-probe probe.cpp)
-target_link_libraries(cpcoach-probe PRIVATE cpcoach-core)
+target_link_libraries(cpcoach-probe PRIVATE cpcoach-helper)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/cp-coach.py)
     add_test(NAME python-parity

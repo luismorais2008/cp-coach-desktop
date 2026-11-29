@@ -361,6 +361,12 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
+`src/helper/` is the root helper (`cp-coach-hosts-helper`): `helper.cpp` has the verbs, the other
+files one concern each (hosts file, browser policies, nftables, the session journal).
+`tests/helper-root-parity.sh build/cp-coach-hosts-helper` runs it and the Python helper as root
+through the same verbs and compares the results; it works on copies inside private namespaces,
+so the real system is not changed. The installed helper is still the Python one.
+
 `src/core/` so far: the lists of AI hosts (`domains`), the rules that decide whether an address
 or a process is AI (`url`, `agents`) and the three-way merges of the sync (`merge`).
 `tests/parity.py` (run by `ctest`) feeds the same inputs to the Python and the C++ functions

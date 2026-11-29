@@ -59,6 +59,19 @@ def python_answer(fn, args):
             return sync.validate_database_url(args[0])
         except ValueError:
             return None
+    if fn == 'validate_allowed':
+        try:
+            return helper.validate_allowed(args[0])
+        except ValueError as error:
+            return dict(error=str(error))
+    if fn == 'browser_policy':
+        return json.dumps(helper.browser_policy(*args), ensure_ascii=False, indent=2)
+    if fn == 'firewall_rules':
+        return helper.nft_rules(*args)
+    if fn == 'without_block':
+        return helper.stripped(args[0])
+    if fn == 'hosts_block':
+        return helper.BLOCK
     if fn == 'domains':
         return dict(ai=helper.AI_DOMAINS, blocked=helper.DOMAINS, non_chat=sorted(helper.NON_CHAT_HOSTS),
                     google=helper.GOOGLE_SEARCH_DOMAINS, google_ai_paths=list(helper.GOOGLE_AI_PATHS),
@@ -171,8 +184,42 @@ def merge_cases():
         yield 'merge_sessions', [sessions(), sessions(), 'laptop', rng.choice(['m1', 'm2', 'm3'])]
 
 
+def helper_cases():
+    yield 'hosts_block', []
+    hosts = ['codeforces.com', '*.codeforces.com', 'Example.ORG ', ' a.b-c.io', 'x', '', '1.2.3.4', '*.1.2.3.4', 'a..b', '-a.com', 'a-.com',
+             'a.c0m', 'a.0com', 'a.b.c.d.e.f', 'http://a.com', 'a.com/x', '*.*.a.com', '*a.com', 'a_b.com', 'é.com', 'a.com:80', 'a' * 63 + '.com',
+             'a' * 64 + '.com', '.'.join(['abcdefgh'] * 28) + '.com', '.'.join(['abcdefgh'] * 29) + '.com', 'a.b.', '*.com', 'xn--80ak6aa92e.com',
+             'a.com\tb.com', 'A.COM', 'a.com', 'a.-', 'a.b-']
+    for host in hosts:
+        yield 'validate_allowed', [[host]]
+    for _ in range(300):
+        yield 'validate_allowed', [rng.sample(hosts, rng.randint(1, 4))]
+        yield 'validate_allowed', ['\n'.join(rng.sample(hosts, rng.randint(1, 4)))]
+    for value in ['', 'a.com\n', 'a.com\r\nb.org\n', '\n', [], ['a.com'] * 129, ['h%d.com' % i for i in range(128)], ['h%d.com' % i for i in range(129)],
+                  None, 5, {}, {'a.com': 1}, [5], [['a.com']], [None], 'a.com\n\nb.com']:
+        yield 'validate_allowed', [value]
+    originals = [{}, {'HomepageLocation': 'https://example.org/', 'URLBlocklist': ['x'], 'QuicAllowed': True, 'é': 'ç€'},
+                 {'policies': {'DisableTelemetry': True, 'Preferences': {'a.b': {'Value': 1}}, 'WebsiteFilter': {'Block': ['y']}}, 'other': [1, 2]},
+                 {'policies': {'Preferences': {'network.http.http3.enable': {'Value': True}}, 'SearchEngines': {'Remove': ['Bing']}}}]
+    for kind in ('chrome', 'firefox'):
+        for original in originals:
+            for allowed in (None, ['codeforces.com', '*.atcoder.jp', 'B.org'], helper.DEFAULT_ALLOWED):
+                yield 'browser_policy', [kind, original, allowed]
+    addresses = ['1.2.3.4', '10.0.0.1', '2606:4700::6810:84e5', '2606:4700:0:0:0:0:6810:84E5', '1.2.3.4', '::1', '255.255.255.255', '2001:db8::1']
+    for _ in range(60):
+        yield 'firewall_rules', [rng.choice([1000, 1, 4294967294]), rng.sample(addresses, rng.randint(0, len(addresses))), rng.random() < .5]
+    lines = ['127.0.0.1 localhost\n', '# BEGIN cp-coach\n', '# END cp-coach\n', '  # BEGIN cp-coach  \n', '0.0.0.0 chatgpt.com\n', ':: www.claude.ai\n',
+             '0.0.0.0  chatgpt.com\n', '0.0.0.0 example.org\n', '52.1.2.3 noai.duckduckgo.com\n', '2a00::1\tnoai.duckduckgo.com\n',
+             'x noai.duckduckgo.com\n', '52.1.2.3 noai.duckduckgo.com extra\n', '\n', '# comment\n', '0.0.0.0 chatgpt.com', '\t:: chatgpt.com \r\n',
+             '0.0.0.0 openai.com\n', '# END cp-coach']
+    for _ in range(1500):
+        yield 'without_block', [''.join(rng.choices(lines, k=rng.randint(0, 12)))]
+    yield 'without_block', ['127.0.0.1 localhost\n' + helper.BLOCK + '# tail\n']
+
+
 def cases():
     yield 'domains', []
+    yield from helper_cases()
     for url in url_cases():
         yield 'is_ai_url', [url]
         try:  # Python raises on hosts with unbalanced or non-IP brackets; C++ reports no domain

@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""Stands in for /usr/sbin/nft in the tests: keeps the loaded rules in the file named by $FAKE_NFT_STATE."""
+import json
+import os
+import random
+import sys
+from pathlib import Path
+
+state = Path(os.environ['FAKE_NFT_STATE'])
+arguments = sys.argv[1:]
+table = dict(family='inet', name='cp_coach', handle=random.randrange(1 << 30))
+if arguments == ['-j', 'list', 'tables']:
+    print(json.dumps(dict(nftables=[dict(metainfo=dict(version='1.0'))] + ([dict(table=table)] if state.exists() else []))))
+elif arguments == ['-f', '-']:
+    rules = sys.stdin.read()
+    if rules.startswith('delete table') and not state.exists():
+        sys.exit('Error: No such file or directory')
+    state.write_text(rules)
+elif arguments == ['-j', 'list', 'table', 'inet', 'cp_coach']:
+    if not state.exists():
+        sys.exit('Error: No such file or directory')
+    print(json.dumps(dict(nftables=[dict(metainfo=dict(version='1.0')), dict(table=table),
+                                    dict(rule=dict(handle=random.randrange(1 << 30), expr=state.read_text()))])))
+elif arguments == ['delete', 'table', 'inet', 'cp_coach']:
+    state.unlink()
+else:
+    sys.exit('fake nft: unexpected ' + ' '.join(arguments))
