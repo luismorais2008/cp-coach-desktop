@@ -327,8 +327,9 @@ without you asking, for the time the contest still has:
   submission in a running Codeforces round or virtual participation (it checks every 3 minutes).
   Codeforces does not publish who is registered, so nothing can be seen before that.
 
-Each contest starts a session once: if you end it early with `TERMINAR CONTEST`, it is not
-started again. Contests on other sites are not detected; start those sessions yourself.
+A contest that already had a contest session, started by you or by CP Coach, is left alone: if
+you end it early with `TERMINAR CONTEST`, it is not started again. If Codeforces postpones a
+round you announced, the announcement follows the new time. Contests on other sites are not detected; start those sessions yourself.
 
 - **Allowed list:** edit it under "Sites permitidos" while no session is running, one host per
   line (`*.` prefix allowed). It starts with Codeforces, AtCoder, CSES, CodeChef, Kattis, VJudge,
