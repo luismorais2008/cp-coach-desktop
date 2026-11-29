@@ -40,6 +40,16 @@ previous one. If you mark a session as "consultei apontamentos" (I checked my no
 one comes at a third of the interval and the rewrite does not level up. Each day takes at most
 the number of technique exercises in your weekly goals; the rest waits, reviews first.
 
+**Rhythm.** By default there is one technique session per week (Saturday, 120 minutes), and on
+that day it replaces problem solving: the day has a technique goal and no CF Trainer goal, and the
+other six days have no techniques. Sessions that fall due during the week wait for the session
+day and are not shown as late; they only become late if a session day goes by without them, so
+in practice short intervals round up to the next session. Definições › "Ritmo de treino" sets
+the weekday and the minutes, or switches to "Todos os dias" (some technique time every day).
+The rhythm gives the goals of weeks that have none of their own; weeks you already planned keep
+their goals unless you press "Aplicar aos objetivos semanais", which rewrites the technique
+column of the weeks that can still be edited.
+
 For each session the app proposes problems from the USACO Guide and cp-algorithms pages matching
 the technique name and, if you give tags, from Codeforces. It skips problems you already solved
 on Codeforces or CSES. Matching is by name, so check the proposals under "Procurar problemas".
