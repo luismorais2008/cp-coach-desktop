@@ -4,7 +4,9 @@
 #include "monitor/data_file.hpp"
 #include "monitor/sync.hpp"
 
+#include <chrono>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
@@ -12,7 +14,8 @@
 namespace cpcoach {
 
 // The local HTTP server the page talks to: the page itself, its data file,
-// and the /blocker/* and /sync/* requests. Only requests addressed to
+// the /blocker/* and /sync/* requests,
+// and AtCoder's upcoming contests (which the page cannot read by itself). Only requests addressed to
 // localhost or 127.0.0.1 are answered, and every change needs "X-CP-Tools: 1".
 class HttpApi {
 public:
@@ -40,6 +43,9 @@ public:
     };
     Response handle(const Request& request);
 
+    // What fetches AtCoder's contest page for /atcoder/schedule. Public for the tests.
+    HttpTransport transport = http_request;
+
 private:
     Response get(const Request& request);
     Response put(const Request& request);
@@ -52,6 +58,9 @@ private:
     Blocker& blocker_;
     Sync* sync_;
     std::set<std::optional<std::string>> served_;  // revisions of the data file the page has read; guarded by data_.mutex()
+    std::mutex schedule_mutex_;
+    std::string schedule_;  // the last answer of /atcoder/schedule
+    std::chrono::steady_clock::time_point schedule_at_{};
     std::unique_ptr<Server> server_;
 };
 

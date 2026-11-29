@@ -820,6 +820,27 @@ TEST_F(MonitorTest, HttpApiAnswersThePage) {
     EXPECT_EQ(request("GET", "/").content_type, "text/html; charset=utf-8");
     EXPECT_EQ(request("GET", "/cp-tools.html?desktop=1").body, request("GET", "/").body);
     EXPECT_EQ(request("GET", "/nothing").status, 404);
+
+    // AtCoder's contests: fetched by the monitor, kept for ten minutes, a failure not kept
+    int fetched = 0;
+    HttpReply answer{503, "", ""};
+    api.transport = [&](std::string_view method, const std::string& url, const std::string&, const HttpHeaders&) {
+        ++fetched;
+        EXPECT_EQ(method, "GET");
+        EXPECT_EQ(url, "https://atcoder.jp/contests/?lang=en");
+        if (answer.status == 0) throw SyncError("sem rede");
+        return answer;
+    };
+    EXPECT_EQ(request("GET", "/atcoder/schedule").status, 502);
+    answer.status = 0;
+    EXPECT_EQ(request("GET", "/atcoder/schedule").body, R"({"error":"sem rede"})");
+    answer = {200, "<div id=\"contest-table-upcoming\"><tr><td><time class='fixtime'>2026-12-05 21:00:00+0900</time></td><td><span title=\"Algorithm\"></span>"
+                   "<a href=\"/contests/abc487\">ABC 487</a></td><td class=\"text-center\">01:40</td></tr></div>", ""};
+    EXPECT_EQ(request("GET", "/atcoder/schedule").body, R"([{"id":"abc487","name":"ABC 487","t":1796472000,"d":6000}])");
+    answer.status = 500;
+    EXPECT_EQ(request("GET", "/atcoder/schedule").status, 200);
+    EXPECT_EQ(fetched, 3);
+    EXPECT_EQ(request("GET", "/atcoder/schedule", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "127.0.0.1:1").status, 200);
 

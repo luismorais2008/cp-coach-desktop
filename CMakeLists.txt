@@ -19,6 +19,7 @@ find_package(nlohmann_json 3.10 REQUIRED)
 
 add_library(cpcoach-core STATIC
     src/core/agents.cpp
+    src/core/atcoder.cpp
     src/core/base64.cpp
     src/core/domains.cpp
     src/core/json.cpp

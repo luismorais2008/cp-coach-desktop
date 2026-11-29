@@ -113,7 +113,7 @@ constexpr std::string_view kFirefoxDuckHosts[] = {
 // Default allow-list of a strict session.
 constexpr std::string_view kDefaultAllowed[] = {
     "*.codeforces.com", "*.codeforces.org", "sta.codeforces.com", "userpic.codeforces.org",
-    "*.atcoder.jp", "img.atcoder.jp", "atcoder.jp", "*.cses.fi", "cses.fi", "*.codechef.com",
+    "*.atcoder.jp", "img.atcoder.jp", "atcoder.jp", "kenkoooo.com", "*.cses.fi", "cses.fi", "*.codechef.com",
     "codechef.com", "www.codechef.com", "cdn.codechef.com", "*.kattis.com", "open.kattis.com",
     "*.vjudge.net", "vjudge.net", "*.leetcode.com", "leetcode.com", "assets.leetcode.com",
     "*.usaco.guide", "usaco.guide", "usaco-guide.firebaseio.com", "*.cp-algorithms.com",

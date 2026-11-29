@@ -5,6 +5,7 @@ add_executable(cpcoach-test-idle idle_process.cpp)
 
 add_executable(cpcoach-tests
     test_agents.cpp
+    test_atcoder.cpp
     test_app.cpp
     test_domains.cpp
     test_helper.cpp
