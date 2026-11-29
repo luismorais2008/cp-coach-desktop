@@ -90,7 +90,9 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   rating). With your handle set, problems you already solved are excluded.
 - Solve one at a time with a time limit, or start a **virtual contest** with all 3.
 - A problem not solved in time is listed as effort ("40 min de esforço · por resolver") with a
-  link to upsolve it, not as a failure.
+  link to upsolve it, not as a failure. Once you get it accepted afterwards it reads
+  "resolvido depois" (checked when the app opens and every 3 minutes); the result and the
+  rating change stay as they were.
 - **Recomeçar** resets the rating and starts an empty history, but archives the old results
   instead of deleting them: the minutes you trained still count on Início. "Anular recomeço"
   brings everything back until the next result is recorded.
