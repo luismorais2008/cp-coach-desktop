@@ -17,6 +17,31 @@ steps: set your Codeforces handle, pick the techniques to keep fresh, and set th
 Your plan for today, in order: upsolving from your latest contests, technique sessions,
 CF Trainer time, contest simulations, flashcards and journal entries.
 
+**Upsolving** lists the unsolved problems of your contests of the last 21 days, up to 300 above
+your Codeforces rating. A problem with no official rating yet gets an estimate ("≈1700
+(estimado)") from the share of the round's official contestants who solved it; problems
+estimated harder, or from a kind of round the estimate does not cover, sit in a collapsed
+"Acima do teu nível" list and are never required. "Resolver no CF Trainer" opens the problem
+and starts it as a timed Trainer problem. The estimate was fitted on 250 past rounds (94% of
+estimates within 200 of the official rating on rounds left out of the fit) and corrects itself
+as official ratings come out.
+
+With your AtCoder user name set, the AtCoder rounds (ABC, ARC, AGC) you submitted in are listed
+the same way, with the estimated Codeforces rating described under CF Trainer, and count
+towards that day's CF Trainer goal like a Codeforces round.
+
+An official Codeforces round counts towards that day's CF Trainer goal, with its length and the
+problems you solved in it.
+
+When every goal of the day is met, Início says so and puts the list away until tomorrow ("Ver a
+lista de hoje na mesma" brings it back).
+
+**Ratings are hidden by default.** Your Codeforces rating, the Trainer's internal rating and
+their changes are shown only after "Mostrar ratings" (in Estatísticas or CF Trainer; one switch
+for the whole app, saved with your data). Without them, Estatísticas opens on the weeks' work
+and CF Trainer shows this week's solving time and the problems at your level or above. Problem
+ratings are always shown.
+
 Below it are the weekly review and the weekly goals (technique exercises per day, Trainer
 minutes, simulations). You set next week's goals until the Sunday before; after that they are
 locked. Weeks without their own goals repeat the most recent ones. A week can also be marked as
@@ -64,6 +89,11 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - **Novo treino:** generates 3 problems of different difficulty (below, at and above your
   rating). With your handle set, problems you already solved are excluded.
 - Solve one at a time with a time limit, or start a **virtual contest** with all 3.
+- A problem not solved in time is listed as effort ("40 min de esforço · por resolver") with a
+  link to upsolve it, not as a failure.
+- **Recomeçar** resets the rating and starts an empty history, but archives the old results
+  instead of deleting them: the minutes you trained still count on Início. "Anular recomeço"
+  brings everything back until the next result is recorded.
 - **Time limit:** with "automático" ticked (the default) each difficulty has its own limit,
   starting at 35, 45 and 60 minutes. Once a difficulty has 8 results solved one at a time, its
   limit moves towards the time in which you solved 75% of them plus 25%, at most 5 minutes
@@ -75,6 +105,20 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   running if you close the app and is shown again when you reopen it.
 - **Começar ou retomar um problema específico:** start the timer on a problem you name (`2249B` or
   its address), with a difficulty and, optionally, the minutes you already spent on it.
+- **AtCoder problems:** a share of the generated problems (10% by default, set in Definições; 0
+  turns it off) comes from AtCoder's ABC, ARC and AGC rounds. Each one is shown with an estimated
+  Codeforces rating ("≈1700"), and that estimate decides its difficulty card and the rating
+  change. The estimate is `690 + 0.78 × difficulty`, where the difficulty is the one published by
+  [AtCoder Problems](https://kenkoooo.com/atcoder/); it is a line through three reported
+  equivalences, was not validated, and can be off by a few hundred points. With your AtCoder user
+  name set, problems you already solved are left out and "verificar submissão" looks for your
+  submission through AtCoder Problems, which copies submissions from AtCoder with some delay.
+  Tag filters choose Codeforces problems only. If AtCoder Problems cannot be reached, the
+  problems come from Codeforces.
+- **Weak tags:** in about half of the generated sets, one of the three problems is taken from one
+  of your weakest tags (up to five, the ones Estatísticas lists first), never the same tag as the
+  previous time. Nothing marks which problem it is. With a tag filter of your own, or before
+  Início has read your Codeforces data, the choice is the ordinary one.
 - A history table shows each problem, result, time and rating change.
 
 ### Diário e flashcards (journal and flashcards)
@@ -99,16 +143,21 @@ Solved problems are imported under **Contas e importação**:
 
 - Codeforces rating chart with **recessions** (drops of at least a configurable number of
   points from a peak) and periods you annotate to explain them.
-- Weaknesses by Codeforces tag across your contests.
+- Weaknesses by Codeforces tag across your contests and your CF Trainer problems (there, solved
+  means solved within the time limit).
 - Weekly goal completion over the last weeks, and your weekly reviews.
+- Months and years: hours of techniques and of problem solving, problems, simulations and
+  problems solved on Codeforces, for the last 12 months with activity and for every year.
 - The CF Trainer internal rating over time.
 - Contests: results of the contests you record (for example yearly MIUP or SWERC entries).
 
 ### Definições (settings)
 
-Your Codeforces handle (used by every tab; only public data is read, no password), default
+Your Codeforces handle (used by every tab; only public data is read, no password), your AtCoder
+user name and the share of CF Trainer problems taken from AtCoder, default
 daily technique minutes and flashcards, the recession threshold, the CF Trainer starting
-rating, yearly contests to pre-create (e.g. `MIUP, SWERC`), and the data file.
+rating, yearly contests to pre-create (e.g. `MIUP, SWERC`), the theme (dark or light, kept with
+your data), and the data file.
 Settings specific to one tool (review intervals, Trainer time limit, journal imports) live
 inside that tool.
 
@@ -136,8 +185,8 @@ Run it as your normal user, not as root. On Ubuntu/Debian the installer:
 - installs the missing packages (compiler, CMake, the libraries above, Qt 6 WebEngine, `nftables`,
   `wmctrl`);
 - compiles the program into `build-release/` (a few minutes the first time);
-- adds a "CP Coach" menu entry, icons, and an autostart entry that resumes monitoring at login
-  only if a session is still active;
+- adds a "CP Coach" menu entry, icons, and an autostart entry that opens CP Coach at login (a
+  session that was still active continues);
 - installs a root-owned helper at `/usr/local/lib/cp-coach/cp-coach-hosts-helper`;
 - adds a sudo rule (`/etc/sudoers.d/cp-coach`) limited to that helper's fixed verbs.
 
@@ -289,8 +338,27 @@ In **Prática sem IA** and **Contest**, choose one before starting:
 
 Use **Só sites permitidos** for real contests. Every new session starts with it selected.
 
+### Contest sessions that start by themselves
+
+While the CP Coach window is open, a **Contest** session with **Só sites permitidos** starts
+without you asking, for the time the contest still has:
+
+- **A round you announced.** Início shows the next Codeforces round and the next AtCoder round
+  (ABC, ARC, AGC; read from AtCoder's contest page by the monitor), each with a "Vou participar"
+  button. Press it and the session starts when the round does.
+- **Your first submission.** Without the button, the session starts when CP Coach sees your first
+  submission in a running Codeforces round or virtual participation (it checks every 3 minutes).
+  Codeforces does not publish who is registered, so nothing can be seen before that. With your
+  AtCoder user name set, the same holds for a running AtCoder round, later still, because the
+  submission has to reach AtCoder Problems first.
+
+A contest that already had a contest session, started by you or by CP Coach, is left alone: if
+you end it early with `TERMINAR CONTEST`, it is not started again. If a round you announced is
+postponed, the announcement follows the new time. Contests on sites other than Codeforces and
+AtCoder are not detected; start those sessions yourself.
+
 - **Allowed list:** edit it under "Sites permitidos" while no session is running, one host per
-  line (`*.` prefix allowed). It starts with Codeforces, AtCoder, CSES, CodeChef, Kattis, VJudge,
+  line (`*.` prefix allowed). It starts with Codeforces, AtCoder, AtCoder Problems (`kenkoooo.com`), CSES, CodeChef, Kattis, VJudge,
   LeetCode, USACO Guide, CP-Algorithms, cppreference, cplusplus.com and docs.python.org. Google,
   Stack Overflow and YouTube are not on it.
 - **Cost of the strict option:** anything running as your user (`pip`, `npm`, `git push`, editor

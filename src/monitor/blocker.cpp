@@ -95,6 +95,18 @@ Blocker::Blocker(Environment environment) : environment_(std::move(environment))
     if (!state_.contains("current")) state_["current"] = nullptr;
     if (!state_.contains("sessions")) state_["sessions"] = Json::array();
     if (!state_.contains("allowed")) state_["allowed"] = default_allowed_hosts();
+    // Lists saved before AtCoder problems came to the trainer: AtCoder Problems (kenkoooo.com) is where the page
+    // reads their submissions, so it joins a list that allows AtCoder. Once only: taking it out afterwards is respected.
+    if (Json& allowed = state_["allowed"]; !state_.contains("allowed_rev") && allowed.is_array()) {
+        const auto has = [&](std::string_view host) { return std::find(allowed.begin(), allowed.end(), Json(std::string(host))) != allowed.end(); };
+        if (has("atcoder.jp") && !has("kenkoooo.com")) {
+            Json longer = allowed;
+            longer.push_back("kenkoooo.com");
+            // kept in the order the helper reports it in; a list that is full or not valid stays as it is
+            try { allowed = validate_allowed(longer); } catch (const UserError&) {}
+        }
+    }
+    state_["allowed_rev"] = 1;
     if (!state_.contains("idle")) state_["idle"] = Json{{"mode", "practice-ai"}, {"minutes", 120}};
     state_["idle"].erase("strictness");
     if (Json& session = current(); truthy(&session)) {

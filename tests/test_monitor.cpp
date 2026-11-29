@@ -562,7 +562,8 @@ TEST_F(MonitorTest, StateWrittenByThePythonVersionIsKeptAsItIs) {
   "allowed": [
     "codeforces.com"
   ],
-  "journal_seen": []
+  "journal_seen": [],
+  "allowed_rev": 1
 })";
     write(env.blocker_file(), python);
     Blocker blocker(env);
@@ -572,6 +573,27 @@ TEST_F(MonitorTest, StateWrittenByThePythonVersionIsKeptAsItIs) {
     write(env.blocker_file(), "{ not json");
     EXPECT_THROW(Blocker{env}, std::exception);  // never start over an unreadable history
     EXPECT_EQ(read(env.blocker_file()), "{ not json");
+}
+
+TEST_F(MonitorTest, SavedListThatAllowsAtCoderGetsAtCoderProblemsOnce) {
+    write(env.blocker_file(), R"({"allowed": ["atcoder.jp", "codeforces.com"]})");
+    {
+        Blocker blocker(env);
+        EXPECT_EQ(blocker.status()["allowed"], Json::array({"atcoder.jp", "codeforces.com", "kenkoooo.com"}));
+        blocker.set_allowed(Json::array({"atcoder.jp"}));  // taken out again by the user
+    }
+    EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"atcoder.jp"}));
+
+    // the list stays sorted, as the helper reports it, and a full one (128 names) is left alone
+    write(env.blocker_file(), R"({"allowed": ["atcoder.jp", "vjudge.net"]})");
+    EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"atcoder.jp", "kenkoooo.com", "vjudge.net"}));
+    Json full = Json::array({"atcoder.jp"});
+    for (int i = 0; i < 127; ++i) full.push_back("h" + std::to_string(1000 + i) + ".example.org");
+    write(env.blocker_file(), dumps(Json{{"allowed", full}}));
+    EXPECT_EQ(Blocker(env).status()["allowed"], full);
+
+    write(env.blocker_file(), R"({"allowed": ["codeforces.com"]})");  // a list without AtCoder is left alone
+    EXPECT_EQ(Blocker(env).status()["allowed"], Json::array({"codeforces.com"}));
 }
 
 // ---- sync ----
@@ -820,6 +842,27 @@ TEST_F(MonitorTest, HttpApiAnswersThePage) {
     EXPECT_EQ(request("GET", "/").content_type, "text/html; charset=utf-8");
     EXPECT_EQ(request("GET", "/cp-tools.html?desktop=1").body, request("GET", "/").body);
     EXPECT_EQ(request("GET", "/nothing").status, 404);
+
+    // AtCoder's contests: fetched by the monitor, kept for ten minutes, a failure not kept
+    int fetched = 0;
+    HttpReply answer{503, "", ""};
+    api.transport = [&](std::string_view method, const std::string& url, const std::string&, const HttpHeaders&) {
+        ++fetched;
+        EXPECT_EQ(method, "GET");
+        EXPECT_EQ(url, "https://atcoder.jp/contests/?lang=en");
+        if (answer.status == 0) throw SyncError("sem rede");
+        return answer;
+    };
+    EXPECT_EQ(request("GET", "/atcoder/schedule").status, 502);
+    answer.status = 0;
+    EXPECT_EQ(request("GET", "/atcoder/schedule").body, R"({"error":"sem rede"})");
+    answer = {200, "<div id=\"contest-table-upcoming\"><tr><td><time class='fixtime'>2026-12-05 21:00:00+0900</time></td><td><span title=\"Algorithm\"></span>"
+                   "<a href=\"/contests/abc487\">ABC 487</a></td><td class=\"text-center\">01:40</td></tr></div>", ""};
+    EXPECT_EQ(request("GET", "/atcoder/schedule").body, R"([{"id":"abc487","name":"ABC 487","t":1796472000,"d":6000}])");
+    answer.status = 500;
+    EXPECT_EQ(request("GET", "/atcoder/schedule").status, 200);
+    EXPECT_EQ(fetched, 3);
+    EXPECT_EQ(request("GET", "/atcoder/schedule", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "127.0.0.1:1").status, 200);
 

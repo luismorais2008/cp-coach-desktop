@@ -112,8 +112,8 @@ DESKTOP
 as_user tee "$USER_HOME/.config/autostart/cp-coach-monitor.desktop" >/dev/null <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=CP Coach — retomar monitorização
-Exec=$LAUNCHER --resume-only
+Name=CP Coach
+Exec=$LAUNCHER
 Icon=cp-coach
 Terminal=false
 X-GNOME-Autostart-enabled=true

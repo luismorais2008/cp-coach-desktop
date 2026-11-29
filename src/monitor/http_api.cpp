@@ -1,5 +1,6 @@
 #include "monitor/http_api.hpp"
 
+#include "core/atcoder.hpp"
 #include "core/domains.hpp"
 #include "core/error.hpp"
 #include "core/merge.hpp"
@@ -119,6 +120,22 @@ HttpApi::Response HttpApi::get(const Request& request) {
         if (!body) return {204, {}};
         served_.insert(file_revision(*body));
         return {200, std::move(*body)};
+    }
+    if (request.path == "/atcoder/schedule") {
+        // AtCoder's page is asked at most every ten minutes; a failure is not remembered.
+        const std::lock_guard lock(schedule_mutex_);
+        const auto now = std::chrono::steady_clock::now();
+        if (schedule_.empty() || now - schedule_at_ > std::chrono::minutes(10)) {
+            try {
+                const HttpReply reply = transport("GET", "https://atcoder.jp/contests/?lang=en", "", {{"User-Agent", "cp-coach"}});
+                if (reply.status != 200) return {502, dumps(Json{{"error", "AtCoder respondeu " + std::to_string(reply.status) + "."}})};
+                schedule_ = dumps(atcoder_upcoming(reply.body));
+                schedule_at_ = now;
+            } catch (const std::exception& failure) {
+                return {502, dumps(Json{{"error", failure.what()}})};
+            }
+        }
+        return {200, schedule_};
     }
     if (request.path == "/" || request.path == "/cp-tools.html") return {200, page(), "text/html; charset=utf-8"};
     return {404, "{}"};
