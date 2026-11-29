@@ -172,6 +172,45 @@ TEST_F(HelperTest, UnusableHostsFileStopsBeforeAnythingChanges) {
     EXPECT_EQ(read(root / "etc/hosts.real"), kHosts);
 }
 
+TEST_F(HelperTest, UnusableHostsFileStillLetsASessionEndLiftTheRest) {
+    const fs::path chrome = root / "etc/opt/chrome/policies/managed/cp-coach.json";
+    const auto unusable = [&] {
+        fs::rename(root / "etc/hosts", root / "etc/hosts.real");
+        fs::create_symlink(root / "etc/hosts.real", root / "etc/hosts");
+    };
+    const auto usable = [&] {
+        fs::remove(root / "etc/hosts");
+        fs::rename(root / "etc/hosts.real", root / "etc/hosts");
+    };
+
+    call("apply-strict", strict_request());
+    unusable();
+    EXPECT_THROW(call("finish", "{\"id\":\"" + kSession + "\"}"), UserError);
+    EXPECT_FALSE(fs::exists(root / "nft-state"));
+    EXPECT_FALSE(fs::exists(system.strict_state()));
+    EXPECT_FALSE(fs::exists(chrome));
+    EXPECT_FALSE(fs::exists(system.policy_state()));
+    EXPECT_TRUE(fs::is_symlink(root / "etc/hosts"));  // not followed, not replaced
+    usable();
+
+    call("apply", apply_request());
+    const std::string blocked = read(root / "etc/hosts");
+    unusable();
+    EXPECT_THROW(call("remove"), UserError);
+    EXPECT_FALSE(fs::exists(chrome));
+    EXPECT_EQ(read(root / "etc/hosts.real"), blocked);
+    usable();
+    EXPECT_EQ(call("remove")["active"], false);  // once the file is back, the block comes out too
+    EXPECT_EQ(read(root / "etc/hosts"), kHosts);
+
+    call("apply-strict", strict_request());
+    fs::remove(root / "etc/hosts");  // a missing file is handled like an unsafe one
+    EXPECT_THROW(call("finish", "{\"id\":\"" + kSession + "\"}"), UserError);
+    EXPECT_FALSE(fs::exists(root / "nft-state"));
+    EXPECT_FALSE(fs::exists(chrome));
+    EXPECT_FALSE(fs::exists(root / "etc/hosts"));
+}
+
 TEST_F(HelperTest, JournalRecordsEarlyRemovalsOnly) {
     call("apply", apply_request());
     call("remove");
