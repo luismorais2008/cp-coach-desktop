@@ -163,8 +163,8 @@ Run it as your normal user, not as root. On Ubuntu/Debian the installer:
 - installs the missing packages (compiler, CMake, the libraries above, Qt 6 WebEngine, `nftables`,
   `wmctrl`);
 - compiles the program into `build-release/` (a few minutes the first time);
-- adds a "CP Coach" menu entry, icons, and an autostart entry that resumes monitoring at login
-  only if a session is still active;
+- adds a "CP Coach" menu entry, icons, and an autostart entry that opens CP Coach at login (a
+  session that was still active continues);
 - installs a root-owned helper at `/usr/local/lib/cp-coach/cp-coach-hosts-helper`;
 - adds a sudo rule (`/etc/sudoers.d/cp-coach`) limited to that helper's fixed verbs.
 
@@ -315,6 +315,20 @@ In **Prática sem IA** and **Contest**, choose one before starting:
 | **Pesquisa web permitida** | Blocks a list of known AI sites and APIs and keeps web search. Weaker: an AI site that is not on the list can still answer. |
 
 Use **Só sites permitidos** for real contests. Every new session starts with it selected.
+
+### Contest sessions that start by themselves
+
+While the CP Coach window is open, a **Contest** session with **Só sites permitidos** starts
+without you asking, for the time the contest still has:
+
+- **A round you announced.** Início shows the next Codeforces round with a "Vou participar"
+  button. Press it and the session starts when the round does.
+- **Your first submission.** Without the button, the session starts when CP Coach sees your first
+  submission in a running Codeforces round or virtual participation (it checks every 3 minutes).
+  Codeforces does not publish who is registered, so nothing can be seen before that.
+
+Each contest starts a session once: if you end it early with `TERMINAR CONTEST`, it is not
+started again. Contests on other sites are not detected; start those sessions yourself.
 
 - **Allowed list:** edit it under "Sites permitidos" while no session is running, one host per
   line (`*.` prefix allowed). It starts with Codeforces, AtCoder, CSES, CodeChef, Kattis, VJudge,
