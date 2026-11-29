@@ -4,3 +4,4 @@ __pycache__/
 cp-tools-data.json
 cp-coach-blocker.json
 backups/
+build/

@@ -348,3 +348,20 @@ puts it back while a restricted session is active).
 | `cp_coach_sync.py` | Optional Firebase sync of the data file and the session history. |
 | `test_blocker.py`, `test_sync.py` | Unit tests: `python3 -m unittest test_blocker test_sync`. |
 | `cp-coach.png`, `cp-coach.svg` | App icon. |
+
+## C++ migration (in progress)
+
+The Python backend is being rewritten in C++20. Until that is finished the app still runs on
+Python; the C++ code lives in `src/` and is only built and tested.
+
+```sh
+sudo apt install cmake ninja-build g++ nlohmann-json3-dev libgtest-dev
+cmake -S . -B build -G Ninja -DCPCOACH_SANITIZE=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+`src/core/` so far: the lists of AI hosts (`domains`), the rules that decide whether an address
+or a process is AI (`url`, `agents`) and the three-way merges of the sync (`merge`).
+`tests/parity.py` (run by `ctest`) feeds the same inputs to the Python and the C++ functions
+and compares the answers.
