@@ -356,7 +356,8 @@ Python; the C++ code lives in `src/` and is only built and tested.
 
 ```sh
 sudo apt install cmake ninja-build g++ nlohmann-json3-dev libgtest-dev \
-    libsqlite3-dev libssl-dev libcpp-httplib-dev
+    libsqlite3-dev libssl-dev libcpp-httplib-dev \
+    qt6-base-dev qt6-webengine-dev qt6-webengine-dev-tools libqt6webenginecore6-bin libgl1-mesa-dev
 cmake -S . -B build -G Ninja -DCPCOACH_SANITIZE=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -379,7 +380,14 @@ helper), which is what the tests replace. To compare it with the Python monitor 
 unshare -Ur --pid --fork --kill-child --mount-proc python3 tests/monitor-parity.py build/cp-coach-monitor
 ```
 
-The app does not start this monitor yet.
+`src/app/` is the window (`cp-coach [--browser] [--serve-only] [--resume-only]`), which will
+replace the rest of `cp-coach.py`: `instance` keeps one window per user and lets a second launch
+bring it to the front, `monitor_client` finds or starts the monitor, `window` is the Qt WebEngine
+window (close confirmation, save dialog for exports) and `browser` the fallback when no Qt window
+can be shown. Without the Qt packages only the browser fallback is built. From the build folder,
+`build/cp-coach` opens the app on the repository folder with the C++ monitor.
+
+The installed app does not use the C++ window or monitor yet.
 
 `src/core/` so far: the lists of AI hosts (`domains`), the rules that decide whether an address
 or a process is AI (`url`, `agents`) and the three-way merges of the sync (`merge`).

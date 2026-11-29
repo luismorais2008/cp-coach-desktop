@@ -3,8 +3,8 @@
 // and leaves a few seconds after the last window closes with no session running.
 
 #include "monitor/http_api.hpp"
+#include "monitor/paths.hpp"
 #include "sys/fd.hpp"
-#include "sys/hash.hpp"
 
 #include <fcntl.h>
 #include <sys/file.h>
@@ -73,11 +73,8 @@ int run(const Options& options) {
     Environment environment = user_environment(options.root);
 
     // One monitor per app folder: the window finds it through the address file next to this lock.
-    const fs::path storage = environment.home / ".local/share/cp-coach";
-    fs::create_directories(storage);
-    fs::permissions(storage, fs::perms::owner_all);
-    const std::string name = "monitor-" + sha256_hex(options.root.string()).substr(0, 16);
-    const Fd lock(::open((storage / (name + ".lock")).c_str(), O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600));
+    const MonitorPaths paths = monitor_paths(environment.home, options.root);
+    const Fd lock(::open(paths.lock.c_str(), O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600));
     if (!lock) throw std::system_error(errno, std::generic_category(), "lock");
     if (::flock(lock.get(), LOCK_EX | LOCK_NB) != 0) return 0;  // already running
 
@@ -86,7 +83,7 @@ int run(const Options& options) {
     Sync sync(data, &blocker, environment.config);
     HttpApi api(options.root, data, blocker, &sync);
     const int port = api.bind(options.port);
-    const AddressFile address(storage / (name + ".json"), port);
+    const AddressFile address(paths.address, port);
     std::cout << "CP Coach em http://localhost:" << port << "/" << std::endl;
 
     {

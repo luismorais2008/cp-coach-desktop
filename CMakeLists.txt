@@ -71,6 +71,7 @@ add_library(cpcoach-monitor STATIC
     src/monitor/firebase.cpp
     src/monitor/history.cpp
     src/monitor/http_api.cpp
+    src/monitor/paths.cpp
     src/monitor/processes.cpp
     src/monitor/sync.cpp
     src/monitor/watcher.cpp
@@ -79,6 +80,26 @@ target_link_libraries(cpcoach-monitor PUBLIC cpcoach-helper cpcoach-httplib)
 
 add_executable(cp-coach-monitor src/monitor/main.cpp)
 target_link_libraries(cp-coach-monitor PRIVATE cpcoach-monitor)
+
+# The launcher: one window per user, the monitor behind it, and a browser as fallback.
+add_library(cpcoach-app STATIC
+    src/app/browser.cpp
+    src/app/instance.cpp
+    src/app/monitor_client.cpp
+)
+target_link_libraries(cpcoach-app PUBLIC cpcoach-monitor)
+
+# The window itself is the only part that needs Qt. Without Qt 6 WebEngine the
+# launcher is still built and opens the page in a browser.
+find_package(Qt6 6.2 QUIET COMPONENTS Widgets WebEngineWidgets)
+if(Qt6_FOUND)
+    add_executable(cp-coach src/app/main.cpp src/app/window.cpp)
+    target_link_libraries(cp-coach PRIVATE cpcoach-app Qt6::Widgets Qt6::WebEngineWidgets)
+else()
+    message(STATUS "Qt 6 WebEngine not found: cp-coach will open the page in a browser")
+    add_executable(cp-coach src/app/main.cpp src/app/window_none.cpp)
+    target_link_libraries(cp-coach PRIVATE cpcoach-app)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

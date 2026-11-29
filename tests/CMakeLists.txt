@@ -3,14 +3,17 @@ include(GoogleTest)
 
 add_executable(cpcoach-tests
     test_agents.cpp
+    test_app.cpp
     test_domains.cpp
     test_helper.cpp
     test_merge.cpp
     test_monitor.cpp
     test_url.cpp
 )
-target_link_libraries(cpcoach-tests PRIVATE cpcoach-monitor GTest::gtest_main)
-target_compile_definitions(cpcoach-tests PRIVATE CPCOACH_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(cpcoach-tests PRIVATE cpcoach-app GTest::gtest_main)
+target_compile_definitions(cpcoach-tests PRIVATE CPCOACH_TEST_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+    CPCOACH_MONITOR_BIN="$<TARGET_FILE:cp-coach-monitor>")
+add_dependencies(cpcoach-tests cp-coach-monitor)
 gtest_discover_tests(cpcoach-tests)
 
 # While the Python implementation is still in the repository, the same inputs
