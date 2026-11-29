@@ -29,9 +29,22 @@ target_include_directories(cpcoach-core PUBLIC src)
 target_link_libraries(cpcoach-core PUBLIC nlohmann_json::nlohmann_json)
 
 find_package(Threads REQUIRED)
+find_package(OpenSSL REQUIRED)
+find_package(SQLite3 REQUIRED)
+# cpp-httplib is header-only on older Ubuntu releases and a shared library on newer ones.
+find_path(HTTPLIB_INCLUDE_DIR httplib.h REQUIRED)
+find_library(HTTPLIB_LIBRARY NAMES cpp-httplib httplib)
+add_library(cpcoach-httplib INTERFACE)
+target_include_directories(cpcoach-httplib SYSTEM INTERFACE ${HTTPLIB_INCLUDE_DIR})
+target_compile_definitions(cpcoach-httplib INTERFACE CPPHTTPLIB_OPENSSL_SUPPORT)
+target_link_libraries(cpcoach-httplib INTERFACE OpenSSL::SSL OpenSSL::Crypto Threads::Threads)
+if(HTTPLIB_LIBRARY)
+    target_link_libraries(cpcoach-httplib INTERFACE ${HTTPLIB_LIBRARY})
+endif()
 
-add_library(cpcoach-sys STATIC src/sys/process.cpp)
+add_library(cpcoach-sys STATIC src/sys/hash.cpp src/sys/process.cpp)
 target_include_directories(cpcoach-sys PUBLIC src)
+target_link_libraries(cpcoach-sys PUBLIC OpenSSL::Crypto SQLite::SQLite3)
 
 # What the root helper does, as a library so that the tests can run it
 # against a scratch directory. The monitor reuses the policy and host rules.
@@ -49,6 +62,23 @@ target_link_libraries(cpcoach-helper PUBLIC cpcoach-core cpcoach-sys Threads::Th
 
 add_executable(cp-coach-hosts-helper src/helper/main.cpp)
 target_link_libraries(cp-coach-hosts-helper PRIVATE cpcoach-helper)
+
+# The background process: session, scans, sync and the local HTTP API.
+add_library(cpcoach-monitor STATIC
+    src/monitor/blocker.cpp
+    src/monitor/data_file.cpp
+    src/monitor/environment.cpp
+    src/monitor/firebase.cpp
+    src/monitor/history.cpp
+    src/monitor/http_api.cpp
+    src/monitor/processes.cpp
+    src/monitor/sync.cpp
+    src/monitor/watcher.cpp
+)
+target_link_libraries(cpcoach-monitor PUBLIC cpcoach-helper cpcoach-httplib)
+
+add_executable(cp-coach-monitor src/monitor/main.cpp)
+target_link_libraries(cp-coach-monitor PRIVATE cpcoach-monitor)
 
 include(CTest)
 if(BUILD_TESTING)

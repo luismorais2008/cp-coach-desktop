@@ -179,14 +179,16 @@ std::optional<std::string> file_revision(std::string_view text) {
     return rev->get<std::string>();
 }
 
-std::string new_revision() {
+std::string random_hex(std::size_t length) {
     static constexpr std::string_view digits = "0123456789abcdef";
     std::random_device random;
     std::uniform_int_distribution<std::size_t> digit(0, digits.size() - 1);
-    std::string revision(14, '0');
-    std::ranges::generate(revision, [&] { return digits[digit(random)]; });
-    return revision;
+    std::string text(length, '0');
+    std::ranges::generate(text, [&] { return digits[digit(random)]; });
+    return text;
 }
+
+std::string new_revision() { return random_hex(14); }
 
 Json merge_sessions(const Json& local, const Json& cloud, std::string_view machine, std::string_view machine_id) {
     const auto ident = [](const Json& session) {

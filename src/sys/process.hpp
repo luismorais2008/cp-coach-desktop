@@ -23,8 +23,9 @@ struct ProcessResult {
 ProcessResult run_process(const std::vector<std::string>& argv, std::string_view input = {},
                           std::chrono::milliseconds timeout = std::chrono::seconds(8));
 
-// A running child whose standard output can be read. The child is terminated
-// and reaped when the object is destroyed.
+// A running child whose standard output can be read. When the object is
+// destroyed the child's standard input is closed, it is asked to terminate
+// and it is reaped.
 class ChildProcess {
 public:
     explicit ChildProcess(const std::vector<std::string>& argv);
@@ -37,6 +38,7 @@ public:
 
 private:
     pid_t pid_ = -1;
+    Fd in_;  // kept open: the child sees end of input when this object goes away
     Fd out_;
 };
 

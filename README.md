@@ -355,7 +355,8 @@ The Python backend is being rewritten in C++20. Until that is finished the app s
 Python; the C++ code lives in `src/` and is only built and tested.
 
 ```sh
-sudo apt install cmake ninja-build g++ nlohmann-json3-dev libgtest-dev
+sudo apt install cmake ninja-build g++ nlohmann-json3-dev libgtest-dev \
+    libsqlite3-dev libssl-dev libcpp-httplib-dev
 cmake -S . -B build -G Ninja -DCPCOACH_SANITIZE=ON
 cmake --build build
 ctest --test-dir build --output-on-failure
@@ -366,6 +367,19 @@ files one concern each (hosts file, browser policies, nftables, the session jour
 `tests/helper-root-parity.sh build/cp-coach-hosts-helper` runs it and the Python helper as root
 through the same verbs and compares the results; it works on copies inside private namespaces,
 so the real system is not changed. The installed helper is still the Python one.
+
+`src/monitor/` is the background process (`cp-coach-monitor --root <app folder> [--port N]`),
+which will replace `cp-coach.py --monitor`: `processes` reads `/proc`, `history` the browsers'
+SQLite files, `watcher` waits for changes to the block, `blocker` is the session itself, `firebase`
+and `sync` the optional sync, `http_api` the local server the page talks to, and `main` ties them
+together. `environment` holds everything the rest reaches the system through (paths, clock, root
+helper), which is what the tests replace. To compare it with the Python monitor over HTTP:
+
+```sh
+unshare -Ur --pid --fork --kill-child --mount-proc python3 tests/monitor-parity.py build/cp-coach-monitor
+```
+
+The app does not start this monitor yet.
 
 `src/core/` so far: the lists of AI hosts (`domains`), the rules that decide whether an address
 or a process is AI (`url`, `agents`) and the three-way merges of the sync (`merge`).
