@@ -29,6 +29,15 @@ as official ratings come out.
 An official Codeforces round counts towards that day's CF Trainer goal, with its length and the
 problems you solved in it.
 
+When every goal of the day is met, Início says so and puts the list away until tomorrow ("Ver a
+lista de hoje na mesma" brings it back).
+
+**Ratings are hidden by default.** Your Codeforces rating, the Trainer's internal rating and
+their changes are shown only after "Mostrar ratings" (in Estatísticas or CF Trainer; one switch
+for the whole app, saved with your data). Without them, Estatísticas opens on the weeks' work
+and CF Trainer shows this week's solving time and the problems at your level or above. Problem
+ratings are always shown.
+
 Below it are the weekly review and the weekly goals (technique exercises per day, Trainer
 minutes, simulations). You set next week's goals until the Sunday before; after that they are
 locked. Weeks without their own goals repeat the most recent ones. A week can also be marked as
@@ -76,6 +85,8 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - **Novo treino:** generates 3 problems of different difficulty (below, at and above your
   rating). With your handle set, problems you already solved are excluded.
 - Solve one at a time with a time limit, or start a **virtual contest** with all 3.
+- A problem not solved in time is listed as effort ("40 min de esforço · por resolver") with a
+  link to upsolve it, not as a failure.
 - **Recomeçar** resets the rating and starts an empty history, but archives the old results
   instead of deleting them: the minutes you trained still count on Início. "Anular recomeço"
   brings everything back until the next result is recorded.
