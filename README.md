@@ -17,6 +17,18 @@ steps: set your Codeforces handle, pick the techniques to keep fresh, and set th
 Your plan for today, in order: upsolving from your latest contests, technique sessions,
 CF Trainer time, contest simulations, flashcards and journal entries.
 
+**Upsolving** lists the unsolved problems of your contests of the last 21 days, up to 300 above
+your Codeforces rating. A problem with no official rating yet gets an estimate ("≈1700
+(estimado)") from the share of the round's official contestants who solved it; problems
+estimated harder, or from a kind of round the estimate does not cover, sit in a collapsed
+"Acima do teu nível" list and are never required. "Resolver no CF Trainer" opens the problem
+and starts it as a timed Trainer problem. The estimate was fitted on 250 past rounds (94% of
+estimates within 200 of the official rating on rounds left out of the fit) and corrects itself
+as official ratings come out.
+
+An official Codeforces round counts towards that day's CF Trainer goal, with its length and the
+problems you solved in it.
+
 Below it are the weekly review and the weekly goals (technique exercises per day, Trainer
 minutes, simulations). You set next week's goals until the Sunday before; after that they are
 locked. Weeks without their own goals repeat the most recent ones. A week can also be marked as
@@ -64,6 +76,9 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - **Novo treino:** generates 3 problems of different difficulty (below, at and above your
   rating). With your handle set, problems you already solved are excluded.
 - Solve one at a time with a time limit, or start a **virtual contest** with all 3.
+- **Recomeçar** resets the rating and starts an empty history, but archives the old results
+  instead of deleting them: the minutes you trained still count on Início. "Anular recomeço"
+  brings everything back until the next result is recorded.
 - **Time limit:** with "automático" ticked (the default) each difficulty has its own limit,
   starting at 35, 45 and 60 minutes. Once a difficulty has 8 results solved one at a time, its
   limit moves towards the time in which you solved 75% of them plus 25%, at most 5 minutes
