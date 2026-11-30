@@ -91,6 +91,10 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - Solve one at a time with a time limit, or start a **virtual contest** with all 3.
 - A problem not solved in time is listed as effort ("40 min de esforço · por resolver") with a
   link to upsolve it, not as a failure.
+- A later version of a problem ("(Hard Version)", "(Medium Version)") is given like any other. While
+  you have not solved the version before it, the running problem and the virtual-contest list show
+  a link "versão mais fácil: 2258B1". It is only a link: the timer, the result and the rating
+  change stay with the problem given. Pairs are read from the names, within one round.
 - **Recomeçar** resets the rating and starts an empty history, but archives the old results
   instead of deleting them: the minutes you trained still count on Início. "Anular recomeço"
   brings everything back until the next result is recorded.
