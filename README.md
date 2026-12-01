@@ -105,6 +105,10 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - Mark the result yourself (**Resolvi**, **Desisto**, **+1 WA**) or let it check your
   submissions on Codeforces.
 - **Filters:** contest type, contests from a given date or contest number, and Codeforces tags.
+  Once problems are loaded, a "sugestão" appears under the contest number: the highest number, in
+  steps of 50, that still leaves at least 80 unsolved problems for each of the three difficulties.
+  Recent rounds share a more homogeneous rating scale. Clicking it fills the field; it is never
+  applied by itself.
 - The problem or virtual contest in progress is saved with the rest of the data, so its timer keeps
   running if you close the app and is shown again when you reopen it.
 - **Começar ou retomar um problema específico:** start the timer on a problem you name (`2249B` or
