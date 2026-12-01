@@ -93,7 +93,7 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   link to upsolve it, not as a failure.
 - When the time ends you can keep going: the extra time counts as trained time, and every 15 extra
   minutes the Trainer asks "Tiveste uma ideia nova?". "Não, termino" ends the problem as not solved
-  and points to the editorial; extra time with the question unanswered is not counted. A problem
+  and points to the editorial; extra time is not counted once the question has waited 5 minutes for an answer. A problem
   accepted after its limit reads "resolvido em 62 min (limite 45)"; for the rating and the automatic
   time limits it still counts as not solved in time.
 - A later version of a problem ("(Hard Version)", "(Medium Version)") is given like any other. While
