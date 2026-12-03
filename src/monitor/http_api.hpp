@@ -45,11 +45,17 @@ public:
 
     // What fetches AtCoder's contest page for /atcoder/schedule. Public for the tests.
     HttpTransport transport = http_request;
+    // What reaches Ollama for /difficulty: a local model may take minutes to answer. Public for the tests.
+    HttpTransport ollama = [](std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers) {
+        return http_request_within(600, method, url, body, headers);
+    };
+    std::string ollama_url = "http://127.0.0.1:11434";
 
 private:
     Response get(const Request& request);
     Response put(const Request& request);
     Response post(const Request& request);
+    Json difficulty(const Json& body);
     std::string page() const;
 
     struct Server;
@@ -61,6 +67,7 @@ private:
     std::mutex schedule_mutex_;
     std::string schedule_;  // the last answer of /atcoder/schedule
     std::chrono::steady_clock::time_point schedule_at_{};
+    std::mutex difficulty_mutex_;  // one problem at a time
     std::unique_ptr<Server> server_;
 };
 
