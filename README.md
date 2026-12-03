@@ -96,6 +96,11 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   and points to the editorial; extra time is not counted once the question has waited 5 minutes for an answer. A problem
   accepted after its limit reads "resolvido em 62 min (limite 45)"; for the rating and the automatic
   time limits it still counts as not solved in time.
+- After the limit, **Parar por hoje** puts the problem on hold: today's time is recorded (rated as
+  not solved in time), and "Continuar" above the generator resumes the clock on any later day. Each
+  further part gets its own row with that day's time and no rating change; once accepted it reads
+  "resolvido em 95 min (limite 45, em 2 dias)". One problem can be on hold at a time; "Largar"
+  takes it off hold.
 - A later version of a problem ("(Hard Version)", "(Medium Version)") is given like any other. While
   you have not solved the version before it, the running problem and the virtual-contest list show
   a link "versão mais fácil: 2258B1". It is only a link: the timer, the result and the rating
