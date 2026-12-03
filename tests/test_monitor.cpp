@@ -866,6 +866,39 @@ TEST_F(MonitorTest, HttpApiAnswersThePage) {
     EXPECT_EQ(request("GET", "/", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "127.0.0.1:1").status, 200);
 
+    // A problem's difficulty: asked of the local model through Ollama
+    std::vector<std::string> asked;
+    HttpReply tags{200, R"({"models":[{"name":"other:1b","digest":"aa"},{"name":"gemma4:12b","digest":"6114515d63c1ffff"}]})", ""};
+    HttpReply generated{200, R"({"response":"{\"idea\":5,\"knowledge\":3,\"implementation\":2}"})", ""};
+    api.ollama = [&](std::string_view method, const std::string& url, const std::string& body, const HttpHeaders&) {
+        asked.push_back(std::string(method) + " " + url + " " + body);
+        if (tags.status == 0) throw SyncError("recusado");
+        return method == "GET" ? tags : generated;
+    };
+    const std::string texts = R"({"statement":"Sum 1999A","editorial":"Add."})";
+    EXPECT_EQ(request("POST", "/difficulty", texts, false).status, 403);
+    EXPECT_EQ(request("POST", "/difficulty", R"({"statement":" ","editorial":"x"})").body, R"({"error":"Indica o enunciado e o editorial."})");
+    EXPECT_TRUE(asked.empty());
+    EXPECT_EQ(request("POST", "/difficulty", texts).body, R"({"idea":5,"knowledge":3,"implementation":2,"rating":1428,"model_id":"6114515d63c1","same_model":true})");
+    ASSERT_EQ(asked.size(), 2u);
+    EXPECT_EQ(asked[0], "GET http://127.0.0.1:11434/api/tags ");
+    EXPECT_TRUE(asked[1].starts_with("POST http://127.0.0.1:11434/api/generate {"));
+    EXPECT_NE(asked[1].find(R"(\n\nPROBLEM\nSum PROBLEM\n\nOFFICIAL SOLUTION\nAdd.")"), std::string::npos);
+    EXPECT_EQ(request("POST", "/difficulty", R"({"statement":")" + std::string(60000, 'a') + R"(","editorial":"x"})").status, 200);
+    EXPECT_EQ(request("POST", "/difficulty", R"({"statement":")" + std::string(100000, 'a') + R"(","editorial":"x"})").status, 400);
+    generated.body = R"({"response":"sorry"})";
+    EXPECT_EQ(request("POST", "/difficulty", texts).body, R"({"error":"O modelo não deu três notas legíveis. Tenta outra vez."})");
+    generated.status = 500;
+    EXPECT_EQ(request("POST", "/difficulty", texts).body, R"({"error":"O Ollama respondeu 500."})");
+    tags.body = R"({"models":[{"name":"gemma4:12b","digest":"0000000000000000"}]})";
+    generated = {200, R"({"response":"{\"idea\":1,\"knowledge\":1,\"implementation\":1}"})", ""};
+    EXPECT_EQ(Json::parse(request("POST", "/difficulty", texts).body)["same_model"], false);
+    tags.body = R"({"models":[{"name":"other:1b","digest":"aa"}]})";
+    EXPECT_EQ(request("POST", "/difficulty", texts).body, R"({"error":"O modelo gemma4:12b não está instalado no Ollama. Instala-o com: ollama pull gemma4:12b"})");
+    tags.status = 0;
+    EXPECT_EQ(request("POST", "/difficulty", texts).body, R"({"error":"Sem resposta do Ollama em http://127.0.0.1:11434. Instala-o (ollama.com) e deixa-o a correr."})");
+    tags = {200, R"({"models":[{"name":"gemma4:12b","digest":"6114515d63c1"}]})", ""};
+
     EXPECT_EQ(request("GET", "/data").status, 204);
     EXPECT_EQ(request("PUT", "/data", "x", false).status, 403);
     EXPECT_EQ(request("PUT", "/other", "x").status, 403);
@@ -885,6 +918,7 @@ TEST_F(MonitorTest, HttpApiAnswersThePage) {
 
     Json status = Json::parse(request("POST", "/blocker/start", R"({"mode":"practice-no-ai","strictness":"web"})").body);
     EXPECT_EQ(status["current"]["minutes"], 120);
+    EXPECT_EQ(request("POST", "/difficulty", texts).body, R"({"error":"Durante uma sessão sem IA o Ollama é terminado: avalia o problema fora da sessão."})");
     EXPECT_TRUE(blocked());
     request("POST", "/blocker/background", "{}");
     status = Json::parse(request("POST", "/blocker/foreground", R"({"pid":"x"})").body);

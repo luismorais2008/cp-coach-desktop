@@ -7,6 +7,7 @@ add_executable(cpcoach-tests
     test_agents.cpp
     test_atcoder.cpp
     test_app.cpp
+    test_difficulty.cpp
     test_domains.cpp
     test_helper.cpp
     test_merge.cpp

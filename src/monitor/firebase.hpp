@@ -30,6 +30,8 @@ using HttpTransport = std::function<HttpReply(std::string_view method, const std
 
 // The transport used outside tests: cpp-httplib, 10 second timeouts.
 HttpReply http_request(std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers);
+// The same, waiting up to `seconds` for the answer.
+HttpReply http_request_within(int seconds, std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers);
 
 // Percent-encoding of everything but letters, digits and "_.-~".
 std::string url_quote(std::string_view text);

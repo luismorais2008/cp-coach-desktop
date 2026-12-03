@@ -1,6 +1,7 @@
 #include "monitor/http_api.hpp"
 
 #include "core/atcoder.hpp"
+#include "core/difficulty.hpp"
 #include "core/domains.hpp"
 #include "core/error.hpp"
 #include "core/merge.hpp"
@@ -13,6 +14,7 @@ namespace cpcoach {
 namespace {
 
 constexpr int kMaxPostBody = 32768;
+constexpr int kMaxTexts = 98304;  // /difficulty carries a statement and an editorial
 
 std::string read_page_file(const std::filesystem::path& path) {
     auto text = helper::read_file(path);
@@ -60,7 +62,7 @@ HttpApi::HttpApi(std::filesystem::path root, DataFile& data, Blocker& blocker, S
         if (request.method != "POST") return httplib::Server::HandlerResponse::Unhandled;
         const std::string length = request.get_header_value("Content-Length");
         if (!length.empty() && length.size() <= 5 && std::ranges::all_of(length, [](unsigned char c) { return std::isdigit(c); }) &&
-            std::stoi(length) <= kMaxPostBody)
+            std::stoi(length) <= (request.path == "/difficulty" ? kMaxTexts : kMaxPostBody))
             return httplib::Server::HandlerResponse::Unhandled;
         response.status = 400;
         response.set_header("X-CP-Tools", "1");
@@ -157,15 +159,54 @@ HttpApi::Response HttpApi::put(const Request& request) {
     return {200, "{}"};
 }
 
+// The three marks and the estimated rating of a problem given by its statement and editorial.
+Json HttpApi::difficulty(const Json& body) {
+    const Json& statement = field(body, "statement", kNull);
+    const Json& editorial = field(body, "editorial", kNull);
+    if (!statement.is_string() || !editorial.is_string() || trim(statement.get<std::string>()).empty() || trim(editorial.get<std::string>()).empty())
+        throw UserError("Indica o enunciado e o editorial.");
+    // In these sessions the monitor terminates local models, Ollama among them.
+    const Json status = blocker_.status();
+    if (const Json& mode = field(field(status, "current", kNull), "mode", kNull); mode == "practice-no-ai" || mode == "contest")
+        throw UserError("Durante uma sessão sem IA o Ollama é terminado: avalia o problema fora da sessão.");
+    const std::lock_guard lock(difficulty_mutex_);
+    const std::string model(kDifficultyModel);
+    try {
+        const HttpReply tags = ollama("GET", ollama_url + "/api/tags", "", {});
+        const auto listed = tags.status == 200 ? parse_json(tags.body) : std::nullopt;
+        if (!listed || !listed->is_object()) throw UserError("O Ollama respondeu " + std::to_string(tags.status) + ".");
+        std::optional<std::string> digest;
+        if (const Json& models = field(*listed, "models", kNull); models.is_array())
+            for (const Json& entry : models)
+                if (entry.is_object() && field(entry, "name", kNull) == model) digest = field(entry, "digest", "").get<std::string>();
+        if (!digest) throw UserError("O modelo " + model + " não está instalado no Ollama. Instala-o com: ollama pull " + model);
+        const HttpReply reply =
+            ollama("POST", ollama_url + "/api/generate", dumps(difficulty_request(difficulty_prompt(statement.get<std::string>(), editorial.get<std::string>()))),
+                   {{"Content-Type", "application/json"}});
+        if (reply.status != 200) throw UserError("O Ollama respondeu " + std::to_string(reply.status) + ".");
+        auto marks = difficulty_marks(reply.body);
+        if (!marks) throw UserError("O modelo não deu três notas legíveis. Tenta outra vez.");
+        Json result = std::move(*marks);
+        result["rating"] = difficulty_rating(result);
+        result["model_id"] = digest->substr(0, kDifficultyModelId.size());
+        result["same_model"] = digest->starts_with(kDifficultyModelId);
+        return result;
+    } catch (const SyncError&) {
+        throw UserError("Sem resposta do Ollama em " + ollama_url + ". Instala-o (ollama.com) e deixa-o a correr.");
+    }
+}
+
 HttpApi::Response HttpApi::post(const Request& request) {
     if (!request.marked) return {403, "{}"};
     try {
-        if (request.body.empty() || request.body.size() > static_cast<std::size_t>(kMaxPostBody)) throw UserError("Pedido inválido.");
+        const int limit = request.path == "/difficulty" ? kMaxTexts : kMaxPostBody;
+        if (request.body.empty() || request.body.size() > static_cast<std::size_t>(limit)) throw UserError("Pedido inválido.");
         const auto parsed = parse_json(request.body);
         if (!parsed) throw UserError("Pedido inválido: não é JSON.");
         if (!parsed->is_object()) throw UserError("Esperado um objeto JSON.");
         const Json& body = *parsed;
         const std::string& path = request.path;
+        if (path == "/difficulty") return {200, dumps(difficulty(body))};
         if (path.starts_with("/sync/")) {
             if (!sync_) throw UserError("Sincronização indisponível.");
             if (path == "/sync/connect")

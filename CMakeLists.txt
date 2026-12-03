@@ -21,6 +21,7 @@ add_library(cpcoach-core STATIC
     src/core/agents.cpp
     src/core/atcoder.cpp
     src/core/base64.cpp
+    src/core/difficulty.cpp
     src/core/domains.cpp
     src/core/json.cpp
     src/core/merge.cpp

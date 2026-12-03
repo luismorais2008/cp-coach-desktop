@@ -101,6 +101,20 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   further part gets its own row with that day's time and no rating change; once accepted it reads
   "resolvido em 95 min (limite 45, em 2 dias)". One problem can be on hold at a time; "Largar"
   takes it off hold.
+- After each problem done alone, one click answers "O que mais te travou?": Ideia, Conhecimento,
+  Implementação or Nada. The answer is kept on the history row (`stuck`) and summed up under the
+  rating; it changes nothing else. The question disappears after 12 hours.
+- **Problema de fora do problemset** takes a problem that Codeforces' list does not have: paste its
+  statement and its editorial (without reading it; the field hides the text) and the app estimates
+  the difficulty. The monitor asks the model `gemma4:12b` in [Ollama](https://ollama.com) on this
+  computer for three marks from 1 to 10 (idea, knowledge, implementation), with the prompt, text
+  cleaning and settings of the rating-drift study (`pilot2.py`, variant "marks"; temperature 0,
+  seed 0), and the rating is 208 + 103 × idea + 159 × knowledge + 113 × implementation, fitted on
+  problems of 2024-2026. The problem is listed as Fácil, Médio or Difícil for your rating and
+  "Começar" runs it like any other, with the same clock and rating rule. It is an estimate: in the
+  study it was off by about 280 points on average. The texts are not stored. This needs Ollama
+  running with the model (`ollama pull gemma4:12b`); the rest of the app works without it. During
+  a "sem IA" or contest session the monitor terminates Ollama, so evaluate problems outside them.
 - A later version of a problem ("(Hard Version)", "(Medium Version)") is given like any other. While
   you have not solved the version before it, the running problem and the virtual-contest list show
   a link "versão mais fácil: 2258B1". It is only a link: the timer, the result and the rating
@@ -188,6 +202,8 @@ opens a "Guardar como" dialog (up to 32 MiB per download).
 - To build: a C++20 compiler, CMake, Ninja, nlohmann/json, cpp-httplib, OpenSSL and SQLite.
 - Native window: Qt 6 with Qt WebEngine. Without it the app opens in your browser.
 - AI block: a normal user account with `sudo` (or `pkexec`) access, and nftables for the strict mode.
+- Problems from outside the problemset (CF Trainer): [Ollama](https://ollama.com) running on this
+  computer with the model `gemma4:12b`. Not installed by `install.sh`; nothing else needs it.
 
 ## Install
 

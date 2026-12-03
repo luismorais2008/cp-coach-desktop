@@ -102,6 +102,10 @@ std::optional<Proxy> proxy_for(std::string_view scheme, std::string_view authori
 }
 
 HttpReply http_request(std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers) {
+    return http_request_within(10, method, url, body, headers);
+}
+
+HttpReply http_request_within(int seconds, std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers) {
     const auto scheme_end = url.find("://");
     const auto path_start = scheme_end == std::string::npos ? std::string::npos : url.find('/', scheme_end + 3);
     if (path_start == std::string::npos) throw SyncError("Sem ligação à base de dados (endereço inválido).");
@@ -112,8 +116,8 @@ HttpReply http_request(std::string_view method, const std::string& url, const st
         client.set_proxy(proxy->host.c_str(), proxy->port);
     }
     client.set_connection_timeout(10);
-    client.set_read_timeout(10);
-    client.set_write_timeout(10);
+    client.set_read_timeout(seconds);
+    client.set_write_timeout(seconds);
     httplib::Headers sent(headers.begin(), headers.end());
     std::string content_type = "application/octet-stream";
     if (const auto type = headers.find("Content-Type"); type != headers.end()) {
