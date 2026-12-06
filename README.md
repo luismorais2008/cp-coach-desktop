@@ -141,7 +141,8 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - The problem or virtual contest in progress is saved with the rest of the data, so its timer keeps
   running if you close the app and is shown again when you reopen it.
 - **Começar ou retomar um problema específico:** start the timer on a problem you name (`2249B` or
-  its address), with a difficulty and, optionally, the minutes you already spent on it.
+  its address), with a difficulty and, optionally, the minutes you already spent on it. A problem
+  already solved (a solved row in the Trainer, or accepted on Codeforces by your handle) is refused.
 - **AtCoder problems:** a share of the generated problems (10% by default, set in Definições; 0
   turns it off) comes from AtCoder's ABC, ARC and AGC rounds. Each one is shown with an estimated
   Codeforces rating ("≈1700"), and that estimate decides its difficulty card and the rating
@@ -156,7 +157,9 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   of your weakest tags (up to five, the ones Estatísticas lists first), never the same tag as the
   previous time. Nothing marks which problem it is. With a tag filter of your own, or before
   Início has read your Codeforces data, the choice is the ordinary one.
-- A history table shows each problem, result, time and rating change.
+- A history table shows each problem, result, time and rating change. A row that repeats a
+  problem an earlier row already has as solved is marked "repetido" and has a "remover" button:
+  it deletes that row and takes its rating change out of the rating and of the rows after it.
 
 ### Diário e flashcards (journal and flashcards)
 
