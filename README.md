@@ -22,7 +22,8 @@ your Codeforces rating. A problem with no official rating yet gets an estimate (
 (estimado)") from the share of the round's official contestants who solved it; problems
 estimated harder, or from a kind of round the estimate does not cover, sit in a collapsed
 "Acima do teu nível" list and are never required. "Resolver no CF Trainer" opens the problem
-and starts it as a timed Trainer problem. The estimate was fitted on 250 past rounds (94% of
+and starts it as a timed Trainer problem. A problem solved there (in time or late) leaves the
+list at once and cannot be started from it again, so it counts once. The estimate was fitted on 250 past rounds (94% of
 estimates within 200 of the official rating on rounds left out of the fit) and corrects itself
 as official ratings come out.
 
