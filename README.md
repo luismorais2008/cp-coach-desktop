@@ -159,7 +159,8 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   Início has read your Codeforces data, the choice is the ordinary one.
 - A history table shows each problem, result, time and rating change. A row that repeats a
   problem an earlier row already has as solved is marked "repetido" and has a "remover" button:
-  it deletes that row and takes its rating change out of the rating and of the rows after it.
+  it deletes that row and takes its rating change out of the rating and of the rows after it. The
+  removal is remembered (`removed`), so a sync with another computer does not bring the row back.
 
 ### Diário e flashcards (journal and flashcards)
 
