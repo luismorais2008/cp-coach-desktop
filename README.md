@@ -65,6 +65,10 @@ previous one. If you mark a session as "consultei apontamentos" (I checked my no
 one comes at a third of the interval and the rewrite does not level up. Each day takes at most
 the number of technique exercises in your weekly goals; the rest waits, reviews first.
 
+A session you close without ticking its problems still counts as work on the day you closed it,
+whether or not that day had a technique goal: the estimate of the problems left unticked (45
+minutes if the session has no problems). A problem ticked later counts on its own day instead.
+
 **Rhythm.** By default there is one technique session per week (Saturday, 120 minutes), and on
 that day it replaces problem solving: the day has a technique goal and no CF Trainer goal, and the
 other six days have no techniques. Sessions that fall due during the week wait for the session
