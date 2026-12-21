@@ -222,6 +222,18 @@ your data), and the data file.
 Settings specific to one tool (review intervals, Trainer time limit, journal imports) live
 inside that tool.
 
+**Several Codeforces accounts.** Under the handle, "Outras contas do Codeforces" keeps your other
+handles. "Usar esta" makes one of them the active handle and moves the previous one to the list;
+nothing else changes, because the Trainer rating and history, Técnicas and the Diário belong to you
+and not to a handle.
+
+- The active handle gives the Codeforces rating graph and the contest list.
+- All handles together decide what is already solved (the CF Trainer, Técnicas, the Mapa, the
+  Diário import, upsolving and the weak tags) and whether a submission was accepted, so a problem
+  submitted from an account that is not the active one still counts.
+- The handles are kept in your data file (and in your own Firebase when sync is on). Only public
+  Codeforces data is read, one request more per extra account, and nothing is written there.
+
 **Ficheiro de dados** exports and imports copies of your data. In the native window, exporting
 opens a "Guardar como" dialog (up to 32 MiB per download).
 
