@@ -84,6 +84,26 @@ For each session the app proposes problems from the USACO Guide and cp-algorithm
 the technique name and, if you give tags, from Codeforces. It skips problems you already solved
 on Codeforces or CSES. Matching is by name, so check the proposals under "Procurar problemas".
 
+**Mapa (USACO Guide).** The "Mapa" sub-tab lists the Gold, Platinum and Advanced modules of the
+USACO Guide (91; Bronze and Silver are left out) with a state each: mastered (its cycle reached
+the blind rewrites), learning, to confirm, in the plan, not rated, or out.
+
+- **Diagnostic.** A module with two or more of its Codeforces or CSES problems already solved is
+  suggested as "sei programar de memória". For the others, one click says what you know: never
+  saw it, know the idea, can code it from memory, or not wanted. "Can code it from memory" is
+  provisional: the module gets one blind rewrite, and if you needed your notes it starts the
+  normal cycle at the first pass.
+- **Plan.** "Começar o plano" keeps one module waiting for its first pass and one waiting to be
+  confirmed; the next enters when that one is done, on the first day with technique time and
+  room. Order: high and medium priority before low, Gold before Platinum before Advanced, common
+  topics first, never seen before half known. "Começar já" starts a module at once.
+- **Priority** (alta, média, baixa) is a built-in estimate of how common the topic is in
+  ICPC-style contests, not a measurement, and can be changed per module.
+
+A technique you already have covers a module when its problem pages include the module's page.
+The lists of module problems used for the suggestion are built into the app, so they do not
+follow later changes to the Guide.
+
 The tab also has a calendar view and the training rules: write each technique from scratch
 without templates or AI, stress-test before asking for help, and keep a list of typical bugs.
 
