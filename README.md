@@ -107,6 +107,20 @@ follow later changes to the Guide.
 The tab also has a calendar view and the training rules: write each technique from scratch
 without templates or AI, stress-test before asking for help, and keep a list of typical bugs.
 
+**Timed blind rewrite.** "Começar com cronómetro" on a blind-rewrite card, or "Reescrever agora"
+on any technique past its first pass, on any day, starts a stopwatch that is stored with the
+technique (`rw`), so it keeps counting while the app is closed. Only one runs at a time. At the
+end you say whether the first submission was accepted and whether you used your notes, and can
+write the bug in one line (it joins the technique's typical bugs). The log entry keeps the minutes
+(`min`), `ac` and `nt`. The technique's target is the time of its first clean rewrite (no notes,
+accepted first time). A rewrite with notes, failed at the first submission, or far over the target
+(more than 1.5 times and at least 5 minutes over) comes back at a third of the interval without
+levelling up. On a technique in maintenance a manual rewrite counts as its next rewrite, dated
+from that day; before maintenance it is recorded as an extra and the cycle is untouched. A timed
+rewrite counts its measured minutes toward the day and week, where an untimed one counts 25. The
+old "Sessão feita" buttons still work without the stopwatch. Estatísticas lists the times per
+technique.
+
 ### CF Trainer
 
 Timed practice on random Codeforces problems around an internal Elo-style rating (K = 32).
