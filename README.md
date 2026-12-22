@@ -146,6 +146,19 @@ brute force, not found) and, optionally, in how many minutes; the answer stays o
 (`bug`, `bugMin`). Estatísticas lists the last drills and, per way of finding the bug, how often
 and the median minutes.
 
+### Contest review
+
+After a contest ends, "Início" shows a card for it: the problems in the order they were accepted,
+the minute of each acceptance, the time spent on each, the wrong submissions before it, the
+problems tried and not solved, and the minutes left after the last acceptance. It asks for one
+sentence: what you would do differently. Contests are Codeforces rounds of the last two weeks
+(official, out of competition or virtual on your own; from any of your accounts) and contests of
+three problems of the CF Trainer. "Não rever este" dismisses one. The review keeps its numbers
+(`crev` in `cpcoach.v1`; dismissed ones in `crskip`), is listed in Estatísticas, where the sentence
+can be corrected, and the last three sentences are shown on "Início" (opened by itself when a
+round or a dated contest is within a day) and next to the CF Trainer's "Começar Contest Virtual"
+button. AtCoder rounds and contests added by hand have no card.
+
 ### CF Trainer
 
 Timed practice on random Codeforces problems around an internal Elo-style rating (K = 32).
