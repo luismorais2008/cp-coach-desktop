@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iterator>
 #include <thread>
 
 using namespace cpcoach;
@@ -174,6 +175,53 @@ TEST(Browser, DownloadName) {
     EXPECT_EQ(download_name("dir/"), "download");
     EXPECT_EQ(download_name(".."), "download");
     EXPECT_EQ(download_name("sessão.json"), "sessão.json");
+}
+
+TEST_F(AppTest, LauncherIconFollowsTheTheme) {
+    const fs::path app = root / "app", icons = root / "icons";
+    const fs::path svg = icons / "scalable/apps/cp-coach.svg", png = icons / "256x256/apps/cp-coach.png";
+    fs::create_directories(app);
+    const auto write = [](const fs::path& path, const std::string& contents) {
+        fs::create_directories(path.parent_path());
+        std::ofstream(path, std::ios::binary) << contents;
+    };
+    const auto read = [](const fs::path& path) {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    write(app / "cp-coach.svg", "dark svg");
+    write(app / "cp-coach.png", "dark png");
+    write(app / "cp-coach-light.svg", "light svg");
+    write(app / "cp-coach-light.png", "light png");
+
+    EXPECT_FALSE(sync_launcher_icon(app, icons, true));  // not installed: nothing is created
+    EXPECT_FALSE(fs::exists(icons));
+
+    write(svg, "dark svg");
+    write(png, "dark png");
+    EXPECT_FALSE(sync_launcher_icon(app, icons, false));  // already the dark ones
+    EXPECT_TRUE(sync_launcher_icon(app, icons, true));
+    EXPECT_EQ(read(svg), "light svg");
+    EXPECT_EQ(read(png), "light png");
+    EXPECT_FALSE(sync_launcher_icon(app, icons, true));
+    EXPECT_TRUE(sync_launcher_icon(app, icons, false));
+    EXPECT_EQ(read(svg), "dark svg");
+    EXPECT_EQ(read(png), "dark png");
+    EXPECT_FALSE(fs::exists(svg.string() + ".new"));
+
+    // An app folder without the light icons (an older checkout) leaves the installed ones alone.
+    fs::remove(app / "cp-coach-light.svg");
+    fs::remove(app / "cp-coach-light.png");
+    EXPECT_FALSE(sync_launcher_icon(app, icons, true));
+    EXPECT_EQ(read(svg), "dark svg");
+
+    // A link someone put in place of the icon is not written through.
+    write(app / "cp-coach-light.svg", "light svg");
+    write(root / "elsewhere.svg", "theirs");
+    fs::remove(svg);
+    fs::create_symlink(root / "elsewhere.svg", svg);
+    EXPECT_FALSE(sync_launcher_icon(app, icons, true));
+    EXPECT_EQ(read(root / "elsewhere.svg"), "theirs");
 }
 
 TEST(Browser, FindProgram) {
