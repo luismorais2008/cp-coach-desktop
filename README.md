@@ -132,6 +132,20 @@ Técnicas data (technique, streak, next date, right and total answers); the tab 
 per technique, weakest first, and "Hoje" says when problems are due. What you type as your answer
 is not stored.
 
+**Test drill.** "Fazer um drill de testes" on "Hoje", on any day, picks a problem solved in the CF
+Trainer in the last four weeks that was not drilled yet, preferring one that had wrong
+submissions, and starts a stopwatch (stored in `drill.cur`, so it survives closing the app) while
+you write a generator of small cases and a brute force; the target is 30 minutes. At the end you
+tick what got done: generator, brute force, both agree with the accepted solution on 1000 cases.
+The app runs nothing; it records the time and the ticks in `drill.log`. The measured minutes count
+toward the day and week as technique time. On the weekday chosen next to the button (Thursday by
+default, or never) the drill is highlighted on "Hoje". A drill and a timed rewrite cannot run at
+the same time. In the CF Trainer, a problem done alone that had wrong submissions is followed by
+one more question: how you found the bug (reading the code, a test made by hand, generator plus
+brute force, not found) and, optionally, in how many minutes; the answer stays on the history row
+(`bug`, `bugMin`). Estatísticas lists the last drills and, per way of finding the bug, how often
+and the median minutes.
+
 ### CF Trainer
 
 Timed practice on random Codeforces problems around an internal Elo-style rating (K = 32).
