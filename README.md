@@ -159,6 +159,16 @@ can be corrected, and the last three sentences are shown on "Início" (opened by
 round or a dated contest is within a day) and next to the CF Trainer's "Começar Contest Virtual"
 button. AtCoder rounds and contests added by hand have no card.
 
+### Goals
+
+"Início" lists the five goals the training serves (recognise classic techniques, code known
+solutions fast, generate adversarial tests, solve non-classic problems up to about 2100, contest
+strategy), each with what was done for it in the last 7 days: problems answered in "Reconhecer",
+rewrites, test drills, CF Trainer problems, contests reviewed. A goal with nothing done is marked
+and gets a button to its tool. The wording can be changed in Definições (`goals` in `cpcoach.v1`,
+stored only when changed); the count stays with the line. Recognition answers are dated from this
+version on (`a` in `rec.c`), so earlier ones are not counted.
+
 ### CF Trainer
 
 Timed practice on random Codeforces problems around an internal Elo-style rating (K = 32).
