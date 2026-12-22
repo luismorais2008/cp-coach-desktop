@@ -121,6 +121,17 @@ rewrite counts its measured minutes toward the day and week, where an untimed on
 old "Sessão feita" buttons still work without the stopwatch. Estatísticas lists the times per
 technique.
 
+**Recognition drill.** The "Reconhecer" tab shows a problem of one of your techniques without
+naming the technique: you read the statement, say the technique and the key idea, then reveal it
+and mark "Acertei" or "Falhei". No coding, ten problems at a time, on any day, outside the
+exercise budget. The problems are those of each active technique past its first pass, both its
+own list and the ones its search found; at least two such techniques are needed. A missed problem
+returns after 2 days, a recognised one after 7, 21 and then 60 days. "Não é desta técnica" leaves
+a wrongly matched problem out of the drill. Results are stored per problem in `rec.c` of the
+Técnicas data (technique, streak, next date, right and total answers); the tab lists the hit rate
+per technique, weakest first, and "Hoje" says when problems are due. What you type as your answer
+is not stored.
+
 ### CF Trainer
 
 Timed practice on random Codeforces problems around an internal Elo-style rating (K = 32).
