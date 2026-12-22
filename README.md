@@ -170,6 +170,18 @@ wording and the order can be changed in Definições (`goals` in `cpcoach.v1`: `
 the changed texts; stored only when changed); the count follows the goal. Recognition answers are
 dated from this version on (`a` in `rec.c`), so earlier ones are not counted.
 
+### Routine
+
+A daily routine can be kept in Definições, "Rotina": periods of the year (from, to, which of five
+routines: Aulas, Livre, Exames, Época de equipa, Férias e descanso) and the week of each routine
+as plain text. A line of weekday names (`Seg Ter Qua Qui Sex`) starts a section, a line starting
+with a time (`14h20 CP: um problema difícil`) is a block that lasts until the next one, `15h20 -`
+in a later section removes a block set by an earlier one, and a line starting with `#` is a rule.
+Once there is a period, "Início" has a closed "Rotina" line with the period, the block of the
+moment and the next one; opened, it lists the day and the rules. It only displays: goals, plans
+and blocking are not affected. Nothing is built in; the routine is part of the user's data
+(`routine` in `cpcoach.v1`: `p` the periods, `w` the texts, `off` when hidden).
+
 ### CF Trainer
 
 Timed practice on random Codeforces problems around an internal Elo-style rating (K = 32).
