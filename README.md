@@ -282,6 +282,10 @@ user name and the share of CF Trainer problems taken from AtCoder, default
 daily technique minutes and flashcards, the recession threshold, the CF Trainer starting
 rating, yearly contests to pre-create (e.g. `MIUP, SWERC`), the theme (dark or light, kept with
 your data), and the data file.
+The app's icon follows the theme: the page's own icon (browser tab) and the window's at once; the
+menu and dock icon is replaced by the window when the theme changes, and the desktop may keep
+showing the previous one until the next login. Without the Qt window (`--browser`) the installed
+icon is not changed.
 Settings specific to one tool (review intervals, Trainer time limit, journal imports) live
 inside that tool.
 
@@ -571,7 +575,7 @@ puts it back while a restricted session is active).
 | `src/`, `tests/`, `CMakeLists.txt` | The C++ program and its tests. |
 | `install.sh`, `uninstall.sh` | Installer and uninstaller. |
 | `android/` | The optional phone reader. |
-| `cp-coach.png`, `cp-coach.svg` | App icon. |
+| `cp-coach.png`, `cp-coach.svg`, `cp-coach-light.png`, `cp-coach-light.svg` | App icon, and its version for the light theme. |
 
 ## Source code
 

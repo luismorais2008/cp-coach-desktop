@@ -55,7 +55,19 @@ html.light #box button{background:#eef1f4;border-color:#d5dbe2;color:#1b2128}htm
 <script>
 "use strict";
 // the theme chosen in Definições (kept in the profile, so it travels with the data file)
-function cpTheme() { let l = false; try { l = !!JSON.parse(localStorage.getItem("cptools.profile")).light; } catch (e) {} document.documentElement.classList.toggle("light", l); }
+function cpTheme() { let l = false; try { l = !!JSON.parse(localStorage.getItem("cptools.profile")).light; } catch (e) {} document.documentElement.classList.toggle("light", l); cpIcon(l); }
+// The page's icon (browser tab; the desktop window copies it): cp-coach.svg, or cp-coach-light.svg in the light theme.
+function cpIcon(l) {
+  const c = l ? ["#f4f7fb", "#2f7de1", "#2e9e55", ' stroke="#c9d5e4" stroke-width="4"'] : ["#132238", "#6cb0ff", "#56c271", ""];
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect x="10" y="10" width="236" height="236" rx="50" fill="' + c[0] + '"' + c[3] + '/>' +
+    '<path d="M128 46 179 202 46 105H210L77 202Z" fill="none" stroke="' + c[1] + '" stroke-width="10" stroke-linejoin="round"/>' +
+    '<path d="M128 46 210 105 179 202H77L46 105Z" fill="none" stroke="' + c[2] + '" stroke-width="12" stroke-linejoin="round"/>' +
+    '<g fill="' + c[1] + '"><circle cx="128" cy="46" r="20"/><circle cx="210" cy="105" r="20"/><circle cx="179" cy="202" r="20"/><circle cx="77" cy="202" r="20"/><circle cx="46" cy="105" r="20"/></g></svg>';
+  let k = document.querySelector('link[rel="icon"]');
+  if (!k) { k = document.createElement("link"); k.rel = "icon"; k.type = "image/svg+xml"; document.head.appendChild(k); }
+  const h = "data:image/svg+xml," + encodeURIComponent(svg);
+  if (k.getAttribute("href") !== h) k.setAttribute("href", h);
+}
 cpTheme(); addEventListener("storage", cpTheme);
 const DOCS = JSON.parse(document.getElementById("docs").textContent);
 // the data of every tool; these keys are what goes into the data file

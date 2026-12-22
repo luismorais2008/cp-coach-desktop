@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 namespace cpcoach {
@@ -21,5 +22,10 @@ void open_externally(const std::string& url);
 // The file name a download is offered under: the last path component of `name`
 // without control characters, or "download".
 std::string download_name(const std::string& name);
+
+// Makes the launcher icon (dock, app grid) the light or the dark one of the app folder `root`.
+// Only replaces the two files install.sh put under `icons` (~/.local/share/icons/hicolor);
+// returns whether one changed.
+bool sync_launcher_icon(const std::filesystem::path& root, const std::filesystem::path& icons, bool light);
 
 }  // namespace cpcoach

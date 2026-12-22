@@ -23,6 +23,8 @@
 #include <QWebEngineView>
 
 #include <cstdlib>
+#include <filesystem>
+#include <optional>
 
 namespace cpcoach {
 
@@ -56,13 +58,17 @@ protected:
 
 class Window : public QMainWindow {
 public:
-    Window(const MonitorClient& monitor, QWebEngineProfile& profile) : monitor_(monitor), page_(new Page(&profile, this)) {
+    Window(const MonitorClient& monitor, QWebEngineProfile& profile, std::filesystem::path root)
+        : monitor_(monitor), root_(std::move(root)), page_(new Page(&profile, this)) {
         auto* view = new QWebEngineView(this);
         view->setPage(page_);
         setCentralWidget(view);
         setWindowTitle(text("CP Coach — CP Tools"));
         resize(1280, 900);
         connect(&profile, &QWebEngineProfile::downloadRequested, this, &Window::save_download);
+        // The page changes its own icon with its theme; the window and the launcher follow it.
+        connect(page_, &QWebEnginePage::iconChanged, this, &Window::read_theme);
+        connect(page_, &QWebEnginePage::loadFinished, this, &Window::read_theme);
         page_->load(QUrl(QString::fromStdString(monitor.url())));
     }
 
@@ -111,6 +117,29 @@ private:
         return box.clickedButton() == close;
     }
 
+    void read_theme() {
+        page_->runJavaScript(QStringLiteral("document.documentElement.classList.contains('light')"), [this](const QVariant& light) {
+            if (light.typeId() == QMetaType::Bool) apply_theme(light.toBool());
+        });
+    }
+
+    void apply_theme(bool light) {
+        if (light_ && *light_ == light) return;
+        light_ = light;
+        const std::filesystem::path icon = root_ / (light ? "cp-coach-light.png" : "cp-coach.png");
+        if (std::error_code error; std::filesystem::exists(icon, error)) QApplication::setWindowIcon(QIcon(QString::fromStdString(icon.string())));
+        // The dock and the app grid show the installed icon, not the window's. Desktops may keep
+        // showing the old one until the next login.
+        const std::filesystem::path icons = QDir::home().filePath(".local/share/icons/hicolor").toStdString();
+        if (!sync_launcher_icon(root_, icons, light)) return;
+        if (const std::string cache = find_program("gtk-update-icon-cache"); !cache.empty()) {
+            try {
+                run_process({cache, "-f", "-t", icons.string()}, {}, 5s);
+            } catch (const std::exception&) {
+            }
+        }
+    }
+
     // Exports are downloads of blob: addresses made by the page; ask where to put them.
     void save_download(QWebEngineDownloadRequest* download) {
         QString folder = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
@@ -134,7 +163,9 @@ private:
     }
 
     const MonitorClient& monitor_;
+    std::filesystem::path root_;
     Page* page_;
+    std::optional<bool> light_;
 };
 
 }  // namespace
@@ -167,7 +198,7 @@ int run_window(int argc, char** argv, const MonitorClient& monitor, WindowInstan
 
     int result = 0;
     {
-        Window window(monitor, profile);  // gone before the profile its page uses
+        Window window(monitor, profile, root);  // gone before the profile its page uses
         if (instance) {
             instance->on_activate([&window](const Activation& activation) {
                 QMetaObject::invokeMethod(&window, [&window, activation] { window.present(activation); }, Qt::QueuedConnection);

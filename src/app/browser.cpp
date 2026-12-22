@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <sstream>
 #include <thread>
 #include <vector>
@@ -81,6 +83,39 @@ std::string download_name(const std::string& name) {
     std::erase_if(file, [](unsigned char c) { return c < 32; });
     file = std::string(trim(file));
     return file.empty() || file == "." || file == ".." ? "download" : file;
+}
+
+bool sync_launcher_icon(const std::filesystem::path& root, const std::filesystem::path& icons, bool light) {
+    namespace fs = std::filesystem;
+    const auto read = [](const fs::path& path) {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    };
+    bool changed = false;
+    for (const auto& [extension, folder] : {std::pair{".svg", "scalable"}, std::pair{".png", "256x256"}}) {
+        const fs::path source = root / (std::string("cp-coach") + (light ? "-light" : "") + extension);
+        const fs::path installed = icons / folder / "apps" / (std::string("cp-coach") + extension);
+        std::error_code error;
+        // Not installed, or not a plain file of ours: leave it.
+        if (!fs::is_regular_file(fs::symlink_status(installed, error)) || !fs::is_regular_file(source, error)) continue;
+        const std::string wanted = read(source);
+        if (wanted.empty() || wanted == read(installed)) continue;
+        const fs::path temporary = installed.string() + ".new";
+        {
+            std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
+            out << wanted;
+            if (!out.flush()) {
+                fs::remove(temporary, error);
+                continue;
+            }
+        }
+        fs::rename(temporary, installed, error);
+        if (error)
+            fs::remove(temporary, error);
+        else
+            changed = true;
+    }
+    return changed;
 }
 
 }  // namespace cpcoach
