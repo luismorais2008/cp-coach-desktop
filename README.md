@@ -152,12 +152,13 @@ After a contest ends, "Início" shows a card for it: the problems in the order t
 the minute of each acceptance, the time spent on each, the wrong submissions before it, the
 problems tried and not solved, and the minutes left after the last acceptance. It asks for one
 sentence: what you would do differently. Contests are Codeforces rounds of the last two weeks
-(official, out of competition or virtual on your own; from any of your accounts) and contests of
-three problems of the CF Trainer. "Não rever este" dismisses one. The review keeps its numbers
+(official, out of competition or virtual on your own; from any of your accounts), AtCoder rounds
+(ABC, ARC, AGC) with a submission of yours during the round, and contests of three problems of the
+CF Trainer. "Não rever este" dismisses one. The review keeps its numbers
 (`crev` in `cpcoach.v1`; dismissed ones in `crskip`), is listed in Estatísticas, where the sentence
 can be corrected, and the last three sentences are shown on "Início" (opened by itself when a
 round or a dated contest is within a day) and next to the CF Trainer's "Começar Contest Virtual"
-button. AtCoder rounds and contests added by hand have no card.
+button. Contests added by hand have no card, and neither have AtCoder rounds done as virtual.
 
 ### Goals
 
