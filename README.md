@@ -201,12 +201,15 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - When the time ends you can keep going: the extra time counts as trained time, and every 15 extra
   minutes the Trainer asks "Tiveste uma ideia nova?". "Não, termino" ends the problem as not solved
   and points to the editorial; extra time is not counted once the question has waited 5 minutes for an answer. A problem
-  accepted after its limit reads "resolvido em 62 min (limite 45)"; for the rating and the automatic
-  time limits it still counts as not solved in time.
+  accepted after its limit reads "resolvido em 62 min (limite 45)". For the rating it scores
+  0.6 × limit ÷ time taken, times 0.85 per wrong answer: 0.6 just past the limit (what a solve at
+  the limit is worth), 0.3 at twice the limit. For the automatic time limits it still counts as not
+  solved in time.
 - After the limit, **Parar por hoje** puts the problem on hold: today's time is recorded (rated as
   not solved in time), and "Continuar" above the generator resumes the clock on any later day. Each
   further part gets its own row with that day's time and no rating change; once accepted it reads
-  "resolvido em 95 min (limite 45, em 2 dias)". One problem can be on hold at a time; "Largar"
+  "resolvido em 95 min (limite 45, em 2 dias)" and that row adds the late score, by the total time (not if it was accepted while on hold: that
+  work was off the clock). One problem can be on hold at a time; "Largar"
   takes it off hold.
 - After each problem done alone, one click answers "O que mais te travou?": Ideia, Conhecimento,
   Implementação or Nada. The answer is kept on the history row (`stuck`) and summed up under the
