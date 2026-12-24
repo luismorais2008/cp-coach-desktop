@@ -178,8 +178,14 @@ as plain text. A line of weekday names (`Seg Ter Qua Qui Sex`) starts a section,
 with a time (`14h20 CP: um problema difícil`) is a block that lasts until the next one, `15h20 -`
 in a later section removes a block set by an earlier one, and a line starting with `#` is a rule.
 Once there is a period, "Início" has a closed "Rotina" line with the period, the block of the
-moment and the next one; opened, it lists the day and the rules. It only displays: goals, plans
-and blocking are not affected. Nothing is built in; the routine is part of the user's data
+moment and the next one; opened, it lists the day and the rules. Blocking and the CF Trainer are
+not affected. A week with no goals of its own takes them from the routine, each day from the period
+its date falls in: only blocks starting with `CP` count, for their length, by the first of these
+words in the text: `problema`, `upsolving` (CF Trainer minutes); `Técnicas`, `reescrita`,
+`Reconhecer`, `drill` (Técnicas minutes); `concurso` (one simulation). A week no period covers
+repeats the last one set, as before; "Preencher pela rotina" in the week's editor puts the
+routine's goals back. On "Início", the weekly review, "Esta semana" and "Próxima semana" are
+closed sections with their totals in the title. Nothing is built in; the routine is part of the user's data
 (`routine` in `cpcoach.v1`: `p` the periods, `w` the texts, `off` when hidden).
 
 ### CF Trainer
