@@ -139,6 +139,30 @@ HttpApi::Response HttpApi::get(const Request& request) {
         }
         return {200, schedule_};
     }
+    if (static const std::string_view prefix = "/atcoder/resources/"; request.path.starts_with(prefix)) {
+        // AtCoder Problems' lists, for when the page is not allowed to read them itself (they are at times served
+        // without the header that lets another site's page read them). Asked at most once an hour; a failure is
+        // not remembered.
+        static const std::set<std::string_view> names{"problems.json", "problem-models.json", "contests.json", "contest-problem.json"};
+        const std::string name = request.path.substr(prefix.size());
+        if (!names.contains(name)) return {404, "{}"};
+        const std::lock_guard lock(resources_mutex_);
+        const auto now = std::chrono::steady_clock::now();
+        auto& [body, at] = resources_[name];
+        if (body.empty() || now - at > std::chrono::hours(1)) {
+            try {
+                HttpReply reply = transport("GET", "https://kenkoooo.com/atcoder/resources/" + name, "", {{"User-Agent", "cp-coach"}});
+                if (reply.status != 200) return {502, dumps(Json{{"error", "O AtCoder Problems respondeu " + std::to_string(reply.status) + "."}})};
+                if (reply.body.empty() || (reply.body.front() != '[' && reply.body.front() != '{'))
+                    return {502, dumps(Json{{"error", "O AtCoder Problems deu uma resposta ilegível."}})};
+                body = std::move(reply.body);
+                at = now;
+            } catch (const std::exception& failure) {
+                return {502, dumps(Json{{"error", failure.what()}})};
+            }
+        }
+        return {200, body};
+    }
     if (request.path == "/" || request.path == "/cp-tools.html") return {200, page(), "text/html; charset=utf-8"};
     return {404, "{}"};
 }

@@ -246,8 +246,9 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   equivalences, was not validated, and can be off by a few hundred points. With your AtCoder user
   name set, problems you already solved are left out and "verificar submissão" looks for your
   submission through AtCoder Problems, which copies submissions from AtCoder with some delay.
-  Tag filters choose Codeforces problems only. If AtCoder Problems cannot be reached, the
-  problems come from Codeforces.
+  Tag filters choose Codeforces problems only. AtCoder Problems at times refuses its lists to a
+  page (no CORS header); the local monitor then fetches them (`/atcoder/resources/`, kept for an
+  hour). If neither way works, the problems come from Codeforces.
 - **Weak tags:** in about half of the generated sets, one of the three problems is taken from one
   of your weakest tags (up to five, the ones Estatísticas lists first), never the same tag as the
   previous time. Nothing marks which problem it is. With a tag filter of your own, or before

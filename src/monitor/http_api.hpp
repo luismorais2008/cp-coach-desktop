@@ -5,6 +5,7 @@
 #include "monitor/sync.hpp"
 
 #include <chrono>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -43,7 +44,7 @@ public:
     };
     Response handle(const Request& request);
 
-    // What fetches AtCoder's contest page for /atcoder/schedule. Public for the tests.
+    // What fetches AtCoder's contest page for /atcoder/schedule and AtCoder Problems' lists. Public for the tests.
     HttpTransport transport = http_request;
     // What reaches Ollama for /difficulty: a local model may take minutes to answer. Public for the tests.
     HttpTransport ollama = [](std::string_view method, const std::string& url, const std::string& body, const HttpHeaders& headers) {
@@ -67,6 +68,8 @@ private:
     std::mutex schedule_mutex_;
     std::string schedule_;  // the last answer of /atcoder/schedule
     std::chrono::steady_clock::time_point schedule_at_{};
+    std::mutex resources_mutex_;
+    std::map<std::string, std::pair<std::string, std::chrono::steady_clock::time_point>> resources_;  // the last answers of /atcoder/resources/
     std::mutex difficulty_mutex_;  // one problem at a time
     std::unique_ptr<Server> server_;
 };

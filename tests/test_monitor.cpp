@@ -863,6 +863,33 @@ TEST_F(MonitorTest, HttpApiAnswersThePage) {
     EXPECT_EQ(request("GET", "/atcoder/schedule").status, 200);
     EXPECT_EQ(fetched, 3);
     EXPECT_EQ(request("GET", "/atcoder/schedule", "", true, "evil.example").status, 403);
+
+    // AtCoder Problems' lists, passed on as they come and kept for an hour; a failure is not kept
+    std::vector<std::string> urls;
+    api.transport = [&](std::string_view, const std::string& url, const std::string&, const HttpHeaders&) {
+        urls.push_back(url);
+        if (answer.status == 0) throw SyncError("sem rede");
+        return answer;
+    };
+    answer = {500, "[]", ""};
+    EXPECT_EQ(request("GET", "/atcoder/resources/problems.json").body, R"({"error":"O AtCoder Problems respondeu 500."})");
+    answer = {200, "<html>", ""};
+    EXPECT_EQ(request("GET", "/atcoder/resources/problems.json").status, 502);
+    answer.status = 0;
+    EXPECT_EQ(request("GET", "/atcoder/resources/problems.json").body, R"({"error":"sem rede"})");
+    answer = {200, R"([{"id":"abc001_a"}])", ""};
+    EXPECT_EQ(request("GET", "/atcoder/resources/problems.json").body, R"([{"id":"abc001_a"}])");
+    answer = {200, R"({"abc001_a":{"difficulty":5}})", ""};
+    EXPECT_EQ(request("GET", "/atcoder/resources/problems.json").body, R"([{"id":"abc001_a"}])");
+    EXPECT_EQ(request("GET", "/atcoder/resources/problem-models.json").body, R"({"abc001_a":{"difficulty":5}})");
+    EXPECT_EQ(request("GET", "/atcoder/resources/contests.json").status, 200);
+    EXPECT_EQ(request("GET", "/atcoder/resources/contest-problem.json").status, 200);
+    EXPECT_EQ(urls.size(), 7u);
+    EXPECT_EQ(urls.back(), "https://kenkoooo.com/atcoder/resources/contest-problem.json");
+    EXPECT_EQ(request("GET", "/atcoder/resources/../atcoder-api/v3/user/submissions").status, 404);
+    EXPECT_EQ(request("GET", "/atcoder/resources/").status, 404);
+    EXPECT_EQ(request("GET", "/atcoder/resources/problems.json", "", true, "evil.example").status, 403);
+    EXPECT_EQ(urls.size(), 7u);
     EXPECT_EQ(request("GET", "/", "", true, "evil.example").status, 403);
     EXPECT_EQ(request("GET", "/", "", true, "127.0.0.1:1").status, 200);
 
