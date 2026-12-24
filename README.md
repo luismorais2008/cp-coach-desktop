@@ -184,7 +184,8 @@ its date falls in: only blocks starting with `CP` count, for their length, by th
 words in the text: `problema`, `upsolving` (CF Trainer minutes); `Técnicas`, `reescrita`,
 `Reconhecer`, `drill` (Técnicas minutes); `concurso` (one simulation). A week no period covers
 repeats the last one set, as before; "Preencher pela rotina" in the week's editor puts the
-routine's goals back. On "Início", the weekly review, "Esta semana" and "Próxima semana" are
+routine's goals back. The Técnicas scheduler reads the same goals (`rtTec`), so a day's sessions
+follow what "Início" shows for it. On "Início", the weekly review, "Esta semana" and "Próxima semana" are
 closed sections with their totals in the title. Nothing is built in; the routine is part of the user's data
 (`routine` in `cpcoach.v1`: `p` the periods, `w` the texts, `off` when hidden).
 
