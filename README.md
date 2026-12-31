@@ -212,6 +212,9 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   "resolvido em 95 min (limite 45, em 2 dias)" and that row adds the late score, by the total time (not if it was accepted while on hold: that
   work was off the clock). One problem can be on hold at a time; "Largar"
   takes it off hold.
+- A problem left open overnight without "Parar por hoje" (the clock stops by itself 5 minutes into an
+  unanswered question) and carried on the next day keeps one row with the whole time, but Início gives
+  each day its own minutes: 80 yesterday and 20 today count as 20 today.
 - After each problem done alone, one click answers "O que mais te travou?": Ideia, Conhecimento,
   Implementação or Nada. The answer is kept on the history row (`stuck`) and summed up under the
   rating; it changes nothing else. The question disappears after 12 hours.
