@@ -80,7 +80,7 @@ function make(t) {
   const f = document.createElement("iframe");
   f.srcdoc = DOCS[t]; f.title = t; f.className = "hide";
   $("frames").appendChild(f); frames[t] = f;
-  f.addEventListener("load", () => f.contentWindow.addEventListener("keydown", tabKey)); // the keyboard is usually inside a tool
+  f.addEventListener("load", () => { f.contentWindow.addEventListener("keydown", tabKey); f.contentWindow.addEventListener("keydown", () => { lastKey = Date.now(); }, true); }); // the keyboard is usually inside a tool
 }
 // keys 1 to 6 change tab, except while typing and while a flashcard is being graded with the same keys
 const TABS = ["home", "plano", "trainer", "journal", "stats", "set"];
@@ -118,6 +118,15 @@ setInterval(() => {
     if (cur === k) { cur = null; show(k); }
   }
 }, 3000);
+// the tools read "today" once, when they are opened: left open over midnight they are reopened, so that the new day's
+// goals are shown and work is not written to the day before. Not while something is being typed.
+let lastKey = 0;
+const dayNow = () => { const d = new Date(); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+let day = dayNow();
+setInterval(() => {
+  if (dayNow() === day || Date.now() - lastKey < 60000) return;
+  day = dayNow(); rebuild();
+}, 15000);
 document.querySelectorAll("#bar button[data-t]").forEach(b => b.onclick = () => show(b.dataset.t));
 addEventListener("message", e => {
   const d = e.data; if (!d) return;
