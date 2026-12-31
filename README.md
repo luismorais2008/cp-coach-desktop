@@ -13,7 +13,7 @@ The app has six tabs. The first time you open it, **Início** walks you through 
 steps: set your Codeforces handle, pick the techniques to keep fresh, and set this week's goals.
 
 The app can stay open for days: when the date changes, the tools are reopened by themselves so that they show the new
-day and write new work to it. This waits while you are typing and while a CF Trainer problem or contest is running.
+day and write new work to it. This waits while you are typing, for a tool where you wrote text that is not saved yet, and while a CF Trainer problem or contest is running.
 
 ### Início (home)
 
