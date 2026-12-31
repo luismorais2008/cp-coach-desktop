@@ -80,7 +80,7 @@ function make(t) {
   const f = document.createElement("iframe");
   f.srcdoc = DOCS[t]; f.title = t; f.className = "hide";
   $("frames").appendChild(f); frames[t] = f;
-  f.addEventListener("load", () => f.contentWindow.addEventListener("keydown", tabKey)); // the keyboard is usually inside a tool
+  f.addEventListener("load", () => { f.contentWindow.addEventListener("keydown", tabKey); f.contentWindow.addEventListener("keydown", () => { lastKey = Date.now(); }, true); f.contentWindow.addEventListener("input", e => { if (!typed.has(f)) typed.set(f, new Set()); typed.get(f).add(e.target); }, true); }); // the keyboard is usually inside a tool
 }
 // keys 1 to 6 change tab, except while typing and while a flashcard is being graded with the same keys
 const TABS = ["home", "plano", "trainer", "journal", "stats", "set"];
@@ -106,18 +106,40 @@ function show(t, msg) {
 }
 const stale = new Set(); // tools that could not be reopened yet: a timed problem is running in them
 function busyFrame(k) { try { const w = frames[k].contentWindow; return !!(w.cpBusy && w.cpBusy()); } catch (e) { return false; } }
-function rebuild() {
-  for (const k in frames) { if (busyFrame(k)) { stale.add(k); continue; } stale.delete(k); frames[k].remove(); delete frames[k]; }
-  const t = cur; cur = null; show(t || localStorage.getItem("cptools.tab"));
+// text written in a field of the tool and not saved yet (the field is still there, with other text than it was drawn with): reopening the tool would drop it
+const typed = new WeakMap(); // tool -> the fields written in
+function draft(k) {
+  const S = typed.get(frames[k]); if (!S) return false;
+  for (let e of S) {
+    if (!e.isConnected && e.id) { const n = e.ownerDocument.getElementById(e.id); S.delete(e); if (!n) continue; S.add(e = n); } // the tool drew the field again and put the text back
+    if (e.isConnected && /^(TEXTAREA|INPUT)$/.test(e.tagName) && !/^(checkbox|radio|range|file|color)$/.test(e.type) && e.value && e.value !== e.defaultValue) return true;
+    S.delete(e);
+  }
+  return false;
+}
+const soft = new Set(); // tools waiting to be reopened for a new day: these also wait for such a text
+function rebuild(newDay) {
+  for (const k in frames) { if (busyFrame(k) || newDay && draft(k)) { stale.add(k); if (newDay) soft.add(k); continue; } stale.delete(k); soft.delete(k); frames[k].remove(); delete frames[k]; }
+  const t = cur; if (!(newDay && frames[t])) cur = null; // a tool kept for its text is not asked to draw itself again: that would drop the text
+  show(t || localStorage.getItem("cptools.tab"));
 }
 setInterval(() => {
   for (const k of [...stale]) {
-    if (frames[k] && busyFrame(k)) continue;
-    stale.delete(k); if (!frames[k]) continue;
+    if (frames[k] && (busyFrame(k) || soft.has(k) && draft(k))) continue;
+    stale.delete(k); soft.delete(k); if (!frames[k]) continue;
     frames[k].remove(); delete frames[k];
     if (cur === k) { cur = null; show(k); }
   }
 }, 3000);
+// the tools read "today" once, when they are opened: left open over midnight they are reopened, so that the new day's
+// goals are shown and work is not written to the day before. Not while something is being typed.
+let lastKey = 0;
+const dayNow = () => { const d = new Date(); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
+let day = dayNow();
+setInterval(() => {
+  if (dayNow() === day || Date.now() - lastKey < 60000) return;
+  day = dayNow(); rebuild(true);
+}, 15000);
 document.querySelectorAll("#bar button[data-t]").forEach(b => b.onclick = () => show(b.dataset.t));
 addEventListener("message", e => {
   const d = e.data; if (!d) return;
