@@ -215,6 +215,10 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
 - A problem left open overnight without "Parar por hoje" (the clock stops by itself 5 minutes into an
   unanswered question) and carried on the next day keeps one row with the whole time, but Início gives
   each day its own minutes: 80 yesterday and 20 today count as 20 today.
+- A virtual contest counts once for the minutes of Início, Estatísticas, Definições and the Trainer's
+  "Esta semana": the time it took (kept on its rows as `cdur`), not the sum of the times of its three
+  problems, which are all measured from the start of the contest. For contests done before this, the
+  time from the start to when it was ended is used, and never more than was counted before.
 - After each problem done alone, one click answers "O que mais te travou?": Ideia, Conhecimento,
   Implementação or Nada. The answer is kept on the history row (`stuck`) and summed up under the
   rating; it changes nothing else. The question disappears after 12 hours.
