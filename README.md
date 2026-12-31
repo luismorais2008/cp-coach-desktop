@@ -12,6 +12,9 @@ The interface is in Portuguese. Everything runs locally; your data stays on your
 The app has six tabs. The first time you open it, **Início** walks you through three first
 steps: set your Codeforces handle, pick the techniques to keep fresh, and set this week's goals.
 
+The app can stay open for days: when the date changes, the tools are reopened by themselves so that they show the new
+day and write new work to it. This waits while you are typing, for a tool where you wrote text that is not saved yet, and while a CF Trainer problem or contest is running.
+
 ### Início (home)
 
 Your plan for today, in order: upsolving from your latest contests, technique sessions,
