@@ -218,7 +218,8 @@ Timed practice on random Codeforces problems around an internal Elo-style rating
   takes it off hold.
 - A problem left open overnight without "Parar por hoje" (the clock stops by itself 5 minutes into an
   unanswered question) and carried on the next day keeps one row with the whole time, but Início gives
-  each day its own minutes: 80 yesterday and 20 today count as 20 today.
+  each day its own minutes: 80 yesterday and 20 today count as 20 today. The Trainer's "Esta semana" does the
+  same across weeks: 80 on Sunday and 20 on Monday count as 20 for the new week.
 - A virtual contest counts once for the minutes of Início, Estatísticas, Definições and the Trainer's
   "Esta semana": the time it took (kept on its rows as `cdur`), not the sum of the times of its three
   problems, which are all measured from the start of the contest. For contests done before this, the
